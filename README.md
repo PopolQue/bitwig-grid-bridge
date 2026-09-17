@@ -1,6 +1,7 @@
-<p><img src="site/assets/bridge-logo-static.svg" width="128" height="72" alt="Bitwig Grid Bridge"></p>
-
-# Bitwig Grid Bridge
+<div align="center">
+  <img src="site/assets/bridge-logo.svg" width="256" height="144" alt="Bitwig Grid Bridge">
+  <h1>Bitwig Grid Bridge</h1>
+</div>
 
 Inspect, build, and shape native Bitwig Grid patches through a local bridge. Use Python scripts directly, or connect an MCP client for preview-first musical work.
 
