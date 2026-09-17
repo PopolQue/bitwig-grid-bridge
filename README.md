@@ -10,7 +10,7 @@ Inspect, build, and shape native Bitwig Grid patches through a local bridge. Use
 [![CI status](https://img.shields.io/github/actions/workflow/status/critx-jt/bitwig-grid-bridge/main.yml?branch=main&style=flat-square&labelColor=12232d&label=checks)](https://github.com/critx-jt/bitwig-grid-bridge/actions/workflows/main.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](LICENSE)
 
-**[Start with the quickstart](docs/quickstart.md)** · [Documentation](https://critx-jt.github.io/bitwig-grid-bridge/) · [0.2.0 release notes](docs/release-0.2.0.md)
+**[Start with the quickstart](docs/quickstart.md)** · [Documentation](https://bgb.jeti.cc/) · [0.2.0 release notes](docs/release-0.2.0.md)
 
 ## Make the connection
 

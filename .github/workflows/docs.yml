@@ -9,7 +9,7 @@ on:
       - "tools/prepare_docs.py"
       - "pyproject.toml"
       - "uv.lock"
-      - "bitwig_mcp_server/**"
+      - ".github/actions/setup-python-env/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -54,7 +54,7 @@ jobs:
         run: |
           uv run python tools/prepare_docs.py \
             --regen "$RUNNER_TEMP/regen/regen" \
-            --base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
+            --base-url https://bgb.jeti.cc/ \
             --output site_review
 
       - name: Configure GitHub Pages

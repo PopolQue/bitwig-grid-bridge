@@ -46,9 +46,9 @@ material: `docs/` (12 Markdown pages), `docs/agent/` (integration reference),
 
 ## Capabilities and Constraints
 
-- Deployment is GitHub Pages at `https://critx-jt.github.io/bitwig-grid-bridge/`,
-  built by `.github/workflows/docs.yml` (uv-managed Python; this workflow must be
-  updated to build with ReGen).
+- Deployment is GitHub Pages at `https://bgb.jeti.cc/`, built by
+  `.github/workflows/docs.yml` (uv-managed Python; this workflow must be updated
+  to build with ReGen).
 - Pages carry fenced code blocks, ASCII/mermaid diagrams, and exact tool tables;
   the reader's job is scanning exact contracts.
 - The production tool must stay offline-capable; the docs site ships no tracking

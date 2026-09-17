@@ -10,7 +10,7 @@ and must remain unchanged. Requires --base-url and a new --output directory.
 
 Usage:
     .venv/bin/python tools/prepare_docs.py \
-        --base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
+        --base-url https://bgb.jeti.cc/ \
         --output site_dist
 """
 from __future__ import annotations

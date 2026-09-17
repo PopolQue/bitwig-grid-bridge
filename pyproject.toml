@@ -27,7 +27,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/critx-jt/bitwig-grid-bridge"
 Repository = "https://github.com/critx-jt/bitwig-grid-bridge"
-Documentation = "https://critx-jt.github.io/bitwig-grid-bridge/"
+Documentation = "https://bgb.jeti.cc/"
 
 
 [dependency-groups]

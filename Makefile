@@ -39,5 +39,5 @@ docs-test:
 docs:
 	@rm -rf site_review
 	@uv run python tools/prepare_docs.py \
-		--base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
+		--base-url https://bgb.jeti.cc/ \
 		--output site_review
