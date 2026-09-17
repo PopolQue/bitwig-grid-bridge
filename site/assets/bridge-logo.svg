@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="72" viewBox="0 0 128 72" role="img" aria-labelledby="bl-title bl-desc">
+  <title id="bl-title">Bitwig Grid Bridge</title>
+  <desc id="bl-desc">Two module outlines joined by a stepped signal path. An amber pulse with a fading tail travels the path; the modules hold still.</desc>
+  <metadata>Original mark for the Bitwig Grid Bridge documentation. Cracktro-queue world: ivory bitmap modules on an emissive void, one amber signal. Static projection: pulse head at 58 of 100 path units, three-step tail behind it. Animates only under prefers-reduced-motion: no-preference; without motion the static keyframe renders.</metadata>
+  <style>
+    @keyframes bridge-pulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: -90; } }
+    @keyframes bridge-tail { from { stroke-dashoffset: 108; } to { stroke-dashoffset: -82; } }
+    @media screen and (prefers-reduced-motion: no-preference) {
+      .static-key { display: none; }
+      .moving-parts { display: inline; }
+      .pulse-head { animation: bridge-pulse 5.6s linear infinite; }
+      .pulse-tail { animation: bridge-tail 5.6s linear infinite; }
+    }
+  </style>
+  <defs>
+    <path id="signal" pathLength="100" d="M18 36 H34 V20 H94 V36 H110" fill="none"/>
+  </defs>
+  <g fill="none" stroke="#f2ead8" stroke-width="3">
+    <rect x="4" y="28" width="14" height="16"/>
+    <rect x="110" y="28" width="14" height="16"/>
+  </g>
+  <rect x="18" y="34.5" width="3" height="3" fill="#ffb257"/>
+  <rect x="107" y="34.5" width="3" height="3" fill="#ffb257"/>
+  <g fill="none" stroke-linecap="square">
+    <g class="static-key" stroke="#ffb257" stroke-width="3" opacity="0.9">
+      <path d="M18 36 H110" pathLength="100" stroke-dasharray="0 0" opacity="0.18"/>
+      <path pathLength="100" d="M18 36 H34 V20 H94" stroke-dasharray="58 42" stroke-dashoffset="0" opacity="0.5"/>
+      <path pathLength="100" d="M18 36 H34 V20 H40" stroke-dasharray="22 78" stroke-dashoffset="0"/>
+    </g>
+    <g class="moving-parts" display="none">
+      <path class="pulse-tail" pathLength="100" d="M18 36 H34 V20 H94 V36 H110" stroke="#f5a63c" stroke-width="3" opacity="0.45" stroke-dasharray="26 74" stroke-dashoffset="108"/>
+      <path class="pulse-head" pathLength="100" d="M18 36 H34 V20 H94 V36 H110" stroke="#ffb257" stroke-width="3" stroke-dasharray="8 92" stroke-dashoffset="100"/>
+    </g>
+  </g>
+</svg>

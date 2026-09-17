@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="{{ language.code }}" dir="{{ language.direction }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <title>{{ page.title }} — Bitwig Grid Bridge documentation</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <link rel="icon" href="{{ site_root }}brand/bridge-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="{{ asset_base }}/fonts/Silkscreen-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ asset_base }}/fonts/ibm-plex-mono-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset_base }}/docs.css">
+</head>
+<body{% if page.slug == "" %} class="home-page"{% endif %}>
+  <header class="site-header">
+    <a class="wordmark" href="{{ site_root }}" aria-label="Bitwig Grid Bridge documentation home">
+      <img class="brand-mark" src="{{ asset_base }}/bridge-logo.svg" width="128" height="72" alt="">
+      <span class="brand-name">Bitwig Grid Bridge <span class="brand-description">Documentation</span></span>
+    </a>
+    <nav class="header-links" aria-label="Project">
+      <button id="docs-search-open" class="docs-search-button" type="button" aria-haspopup="dialog" aria-controls="docs-search-dialog" aria-keyshortcuts="Control+k Meta+k" hidden>Search</button>
+      <a class="repository-link" href="{{ site.repository_url }}" aria-label="Repository on GitHub" title="Repository on GitHub"><img src="{{ asset_base }}/github-mark.svg" width="22" height="22" alt=""></a>
+    </nav>
+  </header>
+
+  <details class="mobile-menu">
+    <summary>Documentation menu</summary>
+    <nav class="global-navigation" aria-label="Documentation">
+      {% for group in site.menu %}
+      <details class="nav-group"{% if group.title == page.data.menu_group %} open{% endif %}>
+        <summary>{{ group.title }}</summary>
+        <ul class="menu">
+          {% for item in group.items %}
+          <li><a href="{% if item.slug %}{{ site_root }}{{ item.slug }}/{% else %}{{ site_root }}{% endif %}"{% if item.slug == page.slug %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+    </nav>
+  </details>
+
+  <div class="reading-layout">
+    <aside class="sidebar">
+      {% if page.data.toc %}
+      <nav class="page-contents" aria-label="On this page">
+        <h2 class="nav-title">On this page</h2>
+        <ul class="toc">
+          {% for heading in page.data.toc %}
+          <li class="toc-level-{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
+      <nav class="global-navigation" aria-label="Documentation">
+        <h2 class="nav-title">Documentation</h2>
+        {% for group in site.menu %}
+        <details class="nav-group"{% if group.title == page.data.menu_group %} open{% endif %}>
+          <summary>{{ group.title }}</summary>
+          <ul class="menu">
+            {% for item in group.items %}
+            <li><a href="{% if item.slug %}{{ site_root }}{{ item.slug }}/{% else %}{{ site_root }}{% endif %}"{% if item.slug == page.slug %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endfor %}
+      </nav>
+    </aside>
+
+    <main id="content" tabindex="-1">
+      <article>
+        {% block article %}
+        <header class="page-header">
+          <h1 id="{{ page.data.heading_id }}">{{ page.title }}<span class="caret" aria-hidden="true"></span></h1>
+        </header>
+        {% if page.data.toc %}
+        <details class="mobile-contents">
+          <summary>On this page</summary>
+          <nav aria-label="On this page">
+            <ul class="toc">
+              {% for heading in page.data.toc %}
+              <li class="toc-level-{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.title }}</a></li>
+              {% endfor %}
+            </ul>
+          </nav>
+        </details>
+        {% endif %}
+        <div class="prose">{{ page.data.body_html | safe }}</div>
+        {% endblock %}
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <p>Bitwig Grid Bridge {{ site.version }} — maintained by <a href="https://github.com/critx-jt">critx-jt</a>. Built with <a href="https://github.com/CritX-ai/ReGen">ReGen</a>.</p>
+  </footer>
+  {% include "search.html" %}
+</body>
+</html>

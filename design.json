@@ -1,0 +1,45 @@
+{
+  "schema": "impeccable:design-tokens 1",
+  "mode": "read",
+  "world": "cracktro-queue",
+  "color": {
+    "black": "#000000",
+    "dust1": "#17130c",
+    "dust2": "#221b10",
+    "ash": "#7d7a70",
+    "silver": "#a8a49a",
+    "ivory": "#f2ead8",
+    "signal": "#ffb257",
+    "signal-deep": "#f5a63c",
+    "caret": "#ffd9a0",
+    "cyan": "#6ee8e0",
+    "rule": "rgba(242,234,216,0.16)",
+    "rule-strong": "rgba(242,234,216,0.4)",
+    "diff-remove": "#e0485a",
+    "diff-add": "#86e3a5"
+  },
+  "font": {
+    "display": "Silkscreen",
+    "body": "IBM Plex Mono",
+    "body-size-px": 16,
+    "body-line-height": 1.7
+  },
+  "motion": {
+    "logo-pulse-seconds": 5.6,
+    "caret-blink-seconds": 1.2,
+    "badge-pulse-seconds": 2.6,
+    "reduced-motion": "static-keyframe-projection"
+  },
+  "assets": {
+    "logo-animated": "site/assets/bridge-logo.svg",
+    "logo-static-projection": "site/assets/bridge-logo-static.svg",
+    "favicon": "site/assets/bridge-mark.svg",
+    "fonts-provenance": "site/assets/fonts/provenance.json"
+  },
+  "build": {
+    "generator": "ReGen 1.1.0",
+    "pipeline": "tools/prepare_docs.py",
+    "base-url": "https://critx-jt.github.io/bitwig-grid-bridge/",
+    "output": "site_review/"
+  }
+}

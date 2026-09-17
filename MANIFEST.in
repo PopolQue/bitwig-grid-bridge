@@ -1,0 +1,22 @@
+# Start from an empty manifest, including when egg-info/SOURCES.txt is stale.
+# Local songs, captures, sessions, .omp settings and .maintainer/ are not source.
+global-exclude *
+include LICENSE README.md pyproject.toml MANIFEST.in
+recursive-include bitwig_mcp_server *.py
+include site/assets/bridge-logo-static.svg
+include bitwig_grid_bridge.egg-info/PKG-INFO
+include bitwig_grid_bridge.egg-info/SOURCES.txt
+include bitwig_grid_bridge.egg-info/dependency_links.txt
+include bitwig_grid_bridge.egg-info/entry_points.txt
+include bitwig_grid_bridge.egg-info/requires.txt
+include bitwig_grid_bridge.egg-info/top_level.txt
+# Authored public fixtures only; align with .gitignore and the release builder.
+include examples/README.md
+include examples/automation/grid_bridge_demo.py
+include examples/compositions/ember-pulse.json
+include examples/compositions/glass-aperture.json
+include examples/compositions/style-presets.json
+include examples/projects/polygrid-fx-chain/.bitwig-project
+include examples/projects/polygrid-fx-chain/polygrid-fx-chain.bwproject
+include examples/projects/polygrid-remote-controls/.bitwig-project
+include examples/projects/polygrid-remote-controls/polygrid-remote-controls.bwproject

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-labelledby="bm-title">
+  <title id="bm-title">Bitwig Grid Bridge</title>
+  <desc>Square mark: a stepped amber signal linking two ivory module stubs.</desc>
+  <path d="M5 16 H10 V10 H22 V16 H27" fill="none" stroke="#ffb257" stroke-width="2.5"/>
+  <rect x="2" y="13" width="5" height="6" fill="none" stroke="#f2ead8" stroke-width="2"/>
+  <rect x="25" y="13" width="5" height="6" fill="none" stroke="#f2ead8" stroke-width="2"/>
+</svg>

@@ -1,6 +1,6 @@
 [project]
 name = "bitwig-grid-bridge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Companion MCP adapter for Bitwig Grid Bridge."
 authors = [{ name = "John Stanford", email = "787382+jxstanford@users.noreply.github.com" }]
 readme = "README.md"
@@ -32,13 +32,14 @@ Documentation = "https://critx-jt.github.io/bitwig-grid-bridge/"
 
 [dependency-groups]
 dev = [
-    "mkdocs==1.6.1",
-    "mkdocs-material==9.7.7",
-    "mkdocstrings[python]==1.0.6",
+    "markdown-it-py==4.2.0",
+    "pygments==2.21.0",
+    "types-pygments==2.21.0.20260819",
     "mypy==2.3.1",
     "pytest==9.1.1",
     "pytest-asyncio==1.4.0",
     "ruff==0.16.3",
+    "setuptools==84.0.0",
 ]
 
 [build-system]
@@ -48,8 +49,18 @@ build-backend = "setuptools.build_meta"
 [project.scripts]
 bitwig-mcp = "bitwig_mcp_server.app:main"
 
+[project.optional-dependencies]
+nitro = [
+    "bitwig-nitro-tools",
+]
+
+[tool.setuptools]
+# Runtime wheels contain code, not files discovered through a local egg-info cache.
+include-package-data = false
+
 [tool.setuptools.packages.find]
-include = ["bitwig_mcp_server*"]
+include = ["bitwig_mcp_server", "bitwig_mcp_server.*"]
+namespaces = false
 
 [tool.mypy]
 files = ["bitwig_mcp_server"]
@@ -72,3 +83,6 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
+
+[tool.uv.sources]
+bitwig-nitro-tools = { git = "https://github.com/blakebratcher/bitwig-nitro-tools.git", rev = "a34c1d61c7e48b1531fb3fba5e4c06d9e1e0cf16" }

@@ -1,0 +1,19 @@
+[
+  {"source": "docs/index.md", "slug": "", "title": "Bitwig Grid Bridge", "group": "Start here"},
+  {"source": "docs/quickstart.md", "slug": "quickstart", "title": "Quickstart", "group": "Start here"},
+  {"source": "docs/installation.md", "slug": "installation", "title": "Installation", "group": "Start here"},
+  {"source": "docs/musical-styling.md", "slug": "musical-styling", "title": "Musical styling", "group": "Make music"},
+  {"source": "docs/techno-quickstart.md", "slug": "techno-quickstart", "title": "Minimal techno", "group": "Make music"},
+  {"source": "docs/live-set.md", "slug": "live-set", "title": "Live sets", "group": "Make music"},
+  {"source": "docs/workflows.md", "slug": "workflows", "title": "Workflows", "group": "Make music"},
+  {"source": "docs/scripting.md", "slug": "scripting", "title": "Automation scripts", "group": "Make music"},
+  {"source": "docs/cheatsheet.md", "slug": "cheatsheet", "title": "Cheat sheet", "group": "Make music"},
+  {"source": "docs/agent/index.md", "slug": "agent", "title": "Integration overview", "group": "Reference"},
+  {"source": "docs/agent/workflows.md", "slug": "agent/workflows", "title": "Workflow playbook", "group": "Reference"},
+  {"source": "docs/agent/tools.md", "slug": "agent/tools", "title": "Tool reference", "group": "Reference"},
+  {"source": "docs/agent/models.md", "slug": "agent/models", "title": "Data and safety", "group": "Reference"},
+  {"source": "docs/agent/protocol.md", "slug": "agent/protocol", "title": "Protocol and lifecycle", "group": "Reference"},
+  {"source": "docs/grid-device-inventory.md", "slug": "grid-device-inventory", "title": "Grid device inventory", "group": "Reference"},
+  {"source": "docs/grid-modulator-catalog.md", "slug": "grid-modulator-catalog", "title": "Modulator catalog", "group": "Reference"},
+  {"source": "docs/release-0.2.0.md", "slug": "release-0-2-0", "title": "Version 0.2.0", "group": "Release"}
+]

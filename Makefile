@@ -1,4 +1,4 @@
-.PHONY: build-extension install-extension build-python release-bundle test test-python check docs-test docs
+.PHONY: build-extension install-extension build-python release-bundle test test-python grid-compatibility-suite grid-compatibility-dry-run check docs-test docs
 
 build-extension:
 	@mvn -B -f extension/pom.xml package
@@ -23,12 +23,21 @@ test-python:
 
 test: test-python
 
+grid-compatibility-dry-run:
+	@uv run python scripts/grid_compatibility_suite.py --dry-run $(ARGS)
+
+grid-compatibility-suite:
+	@uv run python scripts/grid_compatibility_suite.py $(ARGS)
+
 check: docs-test
-	@uv run ruff check bitwig_mcp_server tests scripts
+	@uv run ruff check bitwig_mcp_server tests scripts tools
 	@mvn -B -f extension/pom.xml -q package
 
 docs-test:
-	@uv run mkdocs build --strict
+	@uv run python tools/prepare_docs.py --help > /dev/null
 
 docs:
-	@uv run mkdocs serve
+	@rm -rf site_review
+	@uv run python tools/prepare_docs.py \
+		--base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
+		--output site_review

@@ -2,6 +2,12 @@
 
 Schema **`grid-device-inventory.v2`**, revision **4** (`sha256-714cceb3dc62f9f30ad4e3e0492d02a73250532abe147673935835debeace0f4`). The interface catalog was captured from Bitwig Studio **6.0.11**. It is a reference snapshot, not a substitute for a live capability or graph read.
 
+This historical snapshot is not the current runtime. Version 0.2.0 supports
+Bitwig Studio **6.1.1** with Controller API 25; see the
+[release notes](release-0.2.0.md). Resolve package names against the installed
+catalog and read the live graph before editing. Current live metadata takes
+precedence over this reference.
+
 ## Purpose and authority
 
 `docs/grid-device-inventory.json` is a machine-readable package-interface inventory. It contains only information that can be reused when resolving and interfacing with a Grid module:
@@ -53,10 +59,15 @@ Each `devices[]` record contains `name`, `package_id`, `inputs`, `outputs`, and 
 2. Use this inventory only to plan expected ports and writable parameter constraints.
 3. Read `get_grid_capabilities`; stop graph work when graph access is unavailable.
 4. Read `get_grid_graph` for current instance IDs, coordinates, ports, connections, values, ranges, and options.
-5. Present a small before/after graph diff and use explicit confirmation for mutation.
+5. Present a small before/after graph diff and use explicit confirmation plus the reviewed `expected_revision` for mutation.
 6. Re-read the graph after insertion, parameter, connection, disconnection, or reload operations.
 
 Package IDs are insertion identifiers. Instance IDs, coordinates, connections, and current values belong to the live project state and must never be reused from a reference snapshot.
+
+For musical units, resolve editable continuous controls with
+`grid_resolve_parameter_value` rather than interpreting native numbers as
+milliseconds or Hz. Enum options use actual backing values, not list indexes;
+exact native parameter IDs can contain punctuation/spaces.
 
 ## Revision and provenance
 

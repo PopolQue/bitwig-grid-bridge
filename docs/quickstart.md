@@ -1,84 +1,105 @@
 # Quickstart
 
-This page takes a producer from a release asset or clean checkout to a verified
-local bridge. Follow the numbered steps in order. Stop at the first failed
-check.
+Install the extension and read the selected device from Bitwig. This first check
+is read-only: it does not change your project, start playback, or require MCP.
+Already installed? Skip to [Verify the connection](#3-verify-the-connection).
 
 ## 1. Check prerequisites
 
-You need:
+- **Bitwig Studio 6.1.1** for private Grid and native arranger support. The
+  public bridge requires Controller API 25; see [compatibility](installation.md#requirements).
+- **Python 3.10 or newer** for the verification script. It uses the standard
+  library; no `uv`, Python packages, or MCP client are needed for this check.
+- The **full release bundle**, which supplies both the extension and the
+  `examples/automation/grid_bridge_demo.py` script.
 
-- Bitwig Studio with Controller API 21 or newer.
-- The release `.bwextension`, or Java 21 and Maven for a source build.
-- Python 3.10 or newer and `uv` for optional MCP use.
+Download the matching `bitwig-grid-bridge-VERSION.zip` from
+[GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases), extract
+it, and open a terminal in its top-level folder. If the required release is not
+available, follow [Build from source](installation.md#build-from-source) first.
 
-The bridge uses loopback only. No cloud account or external network service is
-required at runtime.
+The standalone `.bwextension` does **not** include the script. If you installed
+that asset, get the matching full bundle or source checkout before continuing.
 
 ## 2. Install the extension
 
-Copy the release asset:
+On Linux, run from the extracted bundle folder:
 
 ```bash
 mkdir -p "$HOME/Bitwig Studio/Extensions"
-cp BitwigGridBridge.bwextension \
-  "$HOME/Bitwig Studio/Extensions/BitwigGridBridge.bwextension"
+cp BitwigGridBridge.bwextension "$HOME/Bitwig Studio/Extensions/"
 ```
 
-To build from source instead:
-
-```bash
-make install-extension
-```
+For other installation paths, see [Installation](installation.md#full-bundle).
+If you built and installed from source, skip the copy command and keep your
+terminal in the checkout root.
 
 Restart Bitwig. Open **Settings → Controllers**, add **Bitwig Grid Bridge**, and
-enable it.
+enable it. Then open a project and select a device; a copy of a project from
+`examples/projects/` is a useful place to learn.
+
+Reload is asynchronous. The read-only check below establishes readiness; never
+use a mutation to test whether the extension loaded.
 
 ## 3. Verify the connection
 
-Open a copy of a project from `examples/projects/`, select its Poly Grid, and
-run:
+From the bundle folder or checkout root, run:
 
 ```bash
 python examples/automation/grid_bridge_demo.py inspect
 ```
 
-A healthy response reports the selected device and `ok: true`. If the selected
-Grid exposes graph inspection, run the read-only graph check:
+Use `python3` instead if that is your Python 3 command. The script prints three
+JSON responses: bridge capabilities, selected-device inspection, and exposed
+controls. Each successful response contains `"ok": true`. Confirm the reported
+extension/host/API match your installation and the device matches your selection
+in Bitwig. If the script fails, use [If something fails](#if-something-fails).
+
+**Once these match, the direct bridge connection is working.** You can stop
+here without changing the project.
+
+If you selected a Grid, this optional read-only check shows its graph capability
+and, when available, its modules and connections:
 
 ```bash
 python examples/automation/grid_bridge_demo.py graph
 ```
 
-If `graph_available` is false, the connection is still usable for exposed
-controls. Do not continue with graph operations.
+`graph_available: false` does not mean the bridge connection failed. Exposed
+controls may still be available, but do not attempt graph edits for that
+selection.
 
-## 4. Make one safe change
+## 4. Script-based interaction
 
-For exposed controls, use the preview-first sequence:
+Use [Automation scripts](scripting.md#run-the-included-example) for direct
+commands, including bounded parameter sweeps. Read each command's effect and
+recovery behavior before running it on a copy of your project.
 
-```text
-get_grid_capabilities → get_selected_device_state
-→ grid_shape_start → grid_shape_compose → grid_shape_status
-→ grid_shape_apply → grid_shape_status
-```
+For a guided musical exercise, follow the
+[Minimal techno quickstart](techno-quickstart.md). It authors clips in Bitwig's
+UI and identifies where optional bridge or agent tools can help.
 
-Review the returned before/after values. Applying a draft requires its exact
-revision and explicit confirmation. The full sequence is in
-[Workflows](workflows.md).
+## 5. MCP-based interaction
 
-## 5. Add an agent only when needed
+To use natural-language briefs or MCP workflows, follow
+[Install the optional MCP adapter](installation.md#install-the-optional-mcp-adapter),
+then connect your client using the [Agent integration reference](agent/index.md).
+Only after that setup should you run the MCP tool sequences in
+[Producer workflows](workflows.md).
 
-The extension and example scripts are sufficient for manual work. For Claude,
-Oh My Pi, or another MCP client, follow the
-[agent installation reference](agent/index.md).
+The adapter can also [compose and export MIDI offline](workflows.md#compose-and-deliver-a-complete-song).
+Starting it without Bitwig does not establish a live connection; inspect again
+before live work.
 
 ## If something fails
 
-1. Stop; do not repeat a mutation.
-2. Confirm Bitwig is running and the extension is enabled.
-3. Run `inspect` again.
-4. Confirm the bridge endpoint is free and both programs use `127.0.0.1:8765`.
-5. Re-read capabilities before attempting a graph operation.
+| What you see | Next step |
+| --- | --- |
+| Script file not found | Open a terminal in the extracted full bundle or checkout root, not the Extensions directory. |
+| Python command not found | Install Python 3.10+ or use your system's `python3` command. |
+| Bridge unavailable / connection refused | Confirm Bitwig is running and the extension is enabled. Check that no second instance owns `127.0.0.1:8765`, then retry the read-only `inspect` check. |
+| Wrong version or device | Confirm the installed release and selected device before continuing. |
+| Graph unavailable | Select a supported Grid, or use exposed-control commands instead. |
 
-For recovery steps, see [Cheat sheet](cheatsheet.md).
+For loading errors and adapter problems, see [Troubleshooting](installation.md#troubleshooting).
+If a later **mutation** times out, stop and observe state; do not repeat it.

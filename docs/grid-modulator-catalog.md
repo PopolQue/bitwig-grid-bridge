@@ -21,6 +21,10 @@ Every mutation requires `confirm: true`, unless the active operation is
 explicitly cooperative. Insertion does not auto-connect a module: leaving a
 new modulator unconnected preserves existing routing.
 
+Pass the reviewed graph's `expected_revision` to each direct mutation and obtain
+a fresh revision afterward. Match exact parameter IDs and enum backing values,
+not label indexes. The 0.2.0 native bindings support exactly Bitwig 6.1.1/API 25.
+
 ## Catalog roles
 
 | Category | Use | Representative packages |
@@ -59,6 +63,13 @@ allows it; integer controls require whole-number option values.
   before routing `OUT` into a control input.
 - **Modulator Out:** connect a control signal to `IN`; this is a sink and has no
   output port to route onward.
+
+These names are tuning examples, not substitutes for the live parameter record.
+For editable continuous envelope/rate controls, use
+`grid_resolve_parameter_value` to translate compatible musical-unit displays
+through Bitwig's own scale. Review its `value`/`revision`, write guarded, then
+read actual value/display. TIMEBASE quarter→eighth→undo was verified natively;
+other options still require their own live backing values and read-back.
 
 Use native Grid module connections for module-to-module modulation. The
 semantic modulator connection command only accepts a source whose package is in

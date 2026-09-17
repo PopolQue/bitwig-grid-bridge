@@ -1,8 +1,10 @@
-# Contributing to Bitwig Grid Bridge
+# Contributing
 
-Contributions should improve the Bitwig extension, local bridge protocol, optional MCP adapter, documentation, or disposable examples. Read [Engineering and releases](docs/engineering.md) before changing runtime or release behavior.
+Bug reports, focused fixes, and clearer examples are welcome. Include the Bitwig version, bridge version, selected device type, and the smallest safe reproduction. Keep personal projects, recordings, credentials, and session records out of issues and pull requests.
 
 ## Development setup
+
+Use Python 3.10 or newer for the server, Python 3.11 or newer for release tooling, and Java 21 with Maven for the extension.
 
 ```bash
 git clone https://github.com/critx-jt/bitwig-grid-bridge.git
@@ -11,49 +13,31 @@ uv sync --frozen
 make build-extension
 ```
 
-Java changes require Java 21 and Maven. Python supports versions 3.10–3.13.
-
-## Before opening a pull request
+## Check a change
 
 ```bash
-make test
+uv run pytest
 uv run mypy
-make check
-make build-python
+uv run ruff check bitwig_mcp_server tests scripts tools
+uv run make docs-test
+mvn -B -f extension/pom.xml -q package
 ```
 
-For changes to release assembly, also run:
+Run live checks only in a disposable project copy under the ignored `data/` directory. Do not modify the public example fixtures in place or rely on an active production session as a test environment.
 
-```bash
-make release-bundle
-```
+## Preserve the runtime contract
 
-Live Bitwig tests must use a disposable project under `examples/projects/`. Do not modify a user's active project or commit generated Bitwig auto-backups.
+- Observe identity and revisions before mutation; reject stale state rather than guessing.
+- Keep read-only previews separate from authorized changes.
+- Use live native ranges and port metadata. Catalog snapshots are references, not runtime identities.
+- Read back native state after applying a change. A command receipt is not verification.
+- Do not automatically retry a mutation after an ambiguous timeout.
+- Keep bridge traffic local and exclude private artifacts from source and release packages.
 
-## Runtime contracts
+The [data and safety reference](docs/agent/models.md) defines these boundaries. The [protocol reference](docs/agent/protocol.md) describes transport and lifecycle behavior.
 
-The Java extension is authoritative for Bitwig state. Keep bridge traffic loopback-only and serialize Bitwig API work through the host-thread scheduler.
+## Keep documentation useful
 
-New mutations must provide:
+Update the user-facing guide when behavior changes, and update the [tool reference](docs/agent/tools.md) when the public tool contract changes. Examples should be reproducible without private session files. Document compatibility limits and failure recovery next to the relevant operation.
 
-- validated arguments, IDs, indexes, ranges, and options;
-- explicit confirmation or cooperative authorization;
-- stale-state rejection;
-- deterministic failure responses;
-- read-back evidence;
-- a documented recovery path where the Bitwig API permits one;
-- regression coverage for successful and rejected boundaries.
-
-The public Bitwig controller API does not expose arbitrary Grid graph mutation on every selected device. Preserve `graph_available: false` unless a supported capability is verified. Do not infer topology from OSC addresses, interface state, stale snapshots, or undocumented project bytes.
-
-## Documentation
-
-Update both audiences when behavior changes:
-
-- producer procedures in `docs/workflows.md` or `docs/scripting.md`;
-- agent sequencing and safety in `docs/agent/`;
-- installation, build, and release instructions in `docs/installation.md` and `docs/engineering.md`.
-
-Run the strict MkDocs build through `make check`. Broken navigation, links, and undocumented tool contracts are release blockers.
-
-Open issues and pull requests at <https://github.com/critx-jt/bitwig-grid-bridge>.
+Use plain technical language. A short explanation of what a command actually does is more useful than a promise that it is seamless.

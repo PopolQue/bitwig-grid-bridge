@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
-      - "mkdocs.yml"
+      - "site/**"
+      - "tools/prepare_docs.py"
+      - ".tools/regen"
       - "pyproject.toml"
       - "uv.lock"
       - "bitwig_mcp_server/**"
@@ -37,7 +39,10 @@ jobs:
         uses: ./.github/actions/setup-python-env
 
       - name: Build documentation
-        run: uv run mkdocs build --strict --site-dir site
+        run: |
+          uv run python tools/prepare_docs.py \
+            --base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
+            --output site_review
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6.0.0
@@ -45,7 +50,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: site
+          path: site_review
 
       - name: Deploy to GitHub Pages
         id: deployment

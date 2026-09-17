@@ -1,116 +1,68 @@
+<p><img src="site/assets/bridge-logo-static.svg" width="128" height="72" alt="Bitwig Grid Bridge"></p>
+
 # Bitwig Grid Bridge
 
-Bitwig Grid Bridge is a local Bitwig Studio controller extension for inspecting devices, shaping exposed controls, and editing supported Grid graphs. An optional Python adapter exposes the bridge as Model Context Protocol tools for agents.
+Inspect, build, and shape native Bitwig Grid patches through a local bridge. Use Python scripts directly, or connect an MCP client for preview-first musical work.
 
-[Producer documentation](https://critx-jt.github.io/bitwig-grid-bridge/) · [Installation](docs/installation.md) · [Workflows](docs/workflows.md) · [Agent playbook](docs/agent/workflows.md) · [Engineering](docs/engineering.md)
+[![Version 0.2.0 documentation](https://img.shields.io/badge/docs-0.2.0-d9ff74?style=flat-square&labelColor=12232d)](docs/release-0.2.0.md)
+[![Bitwig Studio 6.1.1](https://img.shields.io/badge/Bitwig-6.1.1-48e9df?style=flat-square&labelColor=12232d)](docs/installation.md)
+[![CI status](https://img.shields.io/github/actions/workflow/status/critx-jt/bitwig-grid-bridge/main.yml?branch=main&style=flat-square&labelColor=12232d&label=checks)](https://github.com/critx-jt/bitwig-grid-bridge/actions/workflows/main.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](LICENSE)
 
-## What is included
+**[Start with the quickstart](docs/quickstart.md)** · [Documentation](https://critx-jt.github.io/bitwig-grid-bridge/) · [0.2.0 release notes](docs/release-0.2.0.md)
 
-- A Java 21 Bitwig controller extension using Controller API 21.
-- A loopback-only newline-delimited JSON bridge at `127.0.0.1:8765`.
-- Direct automation examples that work without MCP.
-- An optional stdio MCP adapter with inspect, catalog, shaping, graph-edit, navigation, snapshot, and recovery tools.
-- Producer, scripting, agent, protocol, and engineering documentation.
-- Tag-driven release automation for a ready-to-install `.bwextension`, full bundle, Python wheel, and source distribution.
+## Make the connection
 
-The Java extension is authoritative for Bitwig state. The Python adapter does not parse projects or infer missing Grid topology.
+Version **0.2.0 supports Bitwig Studio 6.1.1 exactly**, using Controller API 25. Python 3.10 or newer runs the example script. No MCP client is needed for the first connection.
 
-## Install a release
-
-Download `BitwigGridBridge.bwextension` from the latest GitHub release and copy it into the current user's Bitwig Extensions directory:
-
-```bash
-mkdir -p "$HOME/Bitwig Studio/Extensions"
-cp BitwigGridBridge.bwextension "$HOME/Bitwig Studio/Extensions/"
-```
-
-Restart Bitwig, open **Settings → Controllers**, add **Bitwig Grid Bridge**, and enable it.
-
-The `bitwig-grid-bridge-VERSION.zip` release asset also contains the Python adapter, locked environment, documentation, examples, source, and Python distributions. See [Installation](docs/installation.md).
-
-## Verify without MCP
-
-Open a project, select a device, and run:
+1. Download the matching `bitwig-grid-bridge-VERSION.zip` from [GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases). The bundle includes the extension, scripts, and public examples. If 0.2.0 assets are not published yet, follow the [source-build instructions](docs/installation.md#build-from-source).
+2. Copy `BitwigGridBridge.bwextension` into your Bitwig Studio `Extensions` directory. See [platform paths](docs/installation.md).
+3. Restart Bitwig, then add and enable **Bitwig Grid Bridge** under **Settings → Controllers**.
+4. Open a project copy, select a device, and run this from the extracted bundle or checkout:
 
 ```bash
 python examples/automation/grid_bridge_demo.py inspect
 ```
 
-For a supported selected Grid:
+Look for `ok: true`, the runtime version, and the selected device. This is a read-only check. Silence is the expected soundtrack.
+
+For a selected supported Grid device:
 
 ```bash
 python examples/automation/grid_bridge_demo.py graph
 ```
 
-The included script also demonstrates bounded parameter sweeps and reversible device insertion. See [Automation scripts](docs/scripting.md).
+If `graph_available` is false, stop graph editing and use the [troubleshooting guide](docs/quickstart.md#if-something-fails). Copying an extension file is not proof that Bitwig loaded it.
 
-## Use the optional MCP adapter
+## Make music
 
-From a source checkout or full release bundle:
+- [Shape a sound](docs/musical-styling.md) with bounded, previewed parameter changes.
+- [Build a native techno patch](docs/techno-quickstart.md) with kick and bass roles.
+- [Compose and deliver a track](docs/workflows.md#compose-and-deliver-a-complete-song): plan notes and sections, realize native voices, then verify the result. MIDI alone is not an audio production.
+- [Prepare a live set](docs/live-set.md) with deliberate scenes and performance controls.
+- [Automate with Python](docs/scripting.md) or consult the [tool reference](docs/agent/tools.md).
+
+## Optional MCP integration
+
+From a checkout with `uv` installed:
 
 ```bash
 uv sync --frozen
 BITWIG_MCP_GRID_BRIDGE_ENABLED=true uv run bitwig-mcp
 ```
 
-A client configuration template is available at [`.omp/mcp.json`](.omp/mcp.json). The supported MCP path requires the local Grid Bridge; it does not fall back to OSC.
+Configure your client using [MCP installation](docs/installation.md). The bridge is local; offline score planning does not require Bitwig. Importing a score does not create its instruments or prove that it sounds right.
 
-Use [Producer workflows](docs/workflows.md) for musical procedures. MCP integrators should use the [Agent workflow playbook](docs/agent/workflows.md), [tool reference](docs/agent/tools.md), and [data and safety rules](docs/agent/models.md).
+## Work safely
 
-## Build from source
+Observe → preview → authorize → apply → verify. Preserve existing routing unless a change explicitly calls for replacing it. After an ambiguous timeout, inspect the result before retrying a mutation.
 
-Requirements: Java 21, Maven, Python 3.10–3.13, and `uv`.
+Use project copies and backups. Shaping-session rollback restores parameters; Bitwig’s global undo applies to host operations. Neither is a substitute for a backup.
 
-```bash
-uv sync --frozen
-make build-extension
-make test
-make check
-uv run mypy
-```
+See [workflow recovery](docs/agent/workflows.md#recovery-selection) and [data and safety](docs/agent/models.md) for exact identity, revision, and authorization rules.
 
-Install the source-built extension:
+## Contribute
 
-```bash
-make install-extension
-```
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and checks. Report reproducible problems through [GitHub Issues](https://github.com/critx-jt/bitwig-grid-bridge/issues), without attaching private projects, credentials, or recordings.
 
-Build Python distributions and the complete local release bundle:
-
-```bash
-make build-python
-make release-bundle
-```
-
-`make check` runs Ruff, a strict MkDocs build, and the Maven package build. Live Bitwig integration checks use a disposable project and are documented separately in [Engineering and releases](docs/engineering.md).
-
-## Safety model
-
-- Observe current capabilities and selection before every operation.
-- Treat `graph_available: false` as a hard graph boundary.
-- Use package IDs from live catalogs and instance IDs, ports, coordinates, ranges, and options from the latest graph.
-- Preview shaping before applying an exact revision.
-- Require explicit confirmation for mutations unless the prompt is explicitly cooperative.
-- Re-read state after every dependent mutation.
-- Never automatically retry an ambiguous mutation timeout.
-- Keep an undo, snapshot, or project recovery path.
-
-## Repository layout
-
-```text
-extension/               Java Bitwig extension
-bitwig_mcp_server/       Optional Python MCP adapter
-examples/automation/     Direct protocol scripts
-examples/projects/       Disposable Bitwig projects
-docs/                    Producer, agent, scripting, and engineering guides
-.omp/                    Oh My Pi MCP and agent configuration
-scripts/                 Release bundle assembly
-```
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [Engineering and releases](docs/engineering.md). Changes to mutation behavior must include validation, recovery semantics, regression coverage, and matching producer/agent documentation.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Licensed under [MIT](LICENSE). Bundled font notices are in [site/assets/fonts](site/assets/fonts).

@@ -1,67 +1,48 @@
+
 # Bitwig Grid Bridge
 
-Bitwig Grid Bridge is a local Bitwig Studio extension for inspecting devices,
-shaping exposed controls, and working with supported Grid graphs. The site is
-written for producers: start with a working project, make one visible change,
-and keep an undo path.
+Inspect, build, and shape native Bitwig Grid patches—with a local bridge that lets you see what will change before you change it.
+{ .bridge-lead }
 
-## Start with a goal
+[Install and verify](quickstart.md){ .md-button .md-button--primary }
+[What’s new in 0.2.0](release-0.2.0.md){ .md-button }
+
+[![Version 0.2.0 documentation](https://img.shields.io/badge/docs-0.2.0-d9ff74?style=flat-square&labelColor=12232d)](release-0.2.0.md)
+[![Bitwig Studio 6.1.1](https://img.shields.io/badge/Bitwig-6.1.1-48e9df?style=flat-square&labelColor=12232d)](installation.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](https://github.com/critx-jt/bitwig-grid-bridge/blob/main/LICENSE)
+{ .bridge-badges }
+
+## First, make the connection
+
+Install the extension, select a device, and run the read-only inspection command. A working connection returns `ok: true`, the runtime version, and the selected device. Nothing plays. Nothing moves. For once, that is the point.
+
+The bridge supports **Bitwig Studio 6.1.1 exactly**, using Controller API 25. You need Python 3.10 or newer for the example script; an AI client is optional. Follow the [quickstart](quickstart.md) for the shortest path, or [installation](installation.md) for platform paths and troubleshooting.
+
+## Then, make music
+
+- **Shape a sound.** Start with [musical styling](musical-styling.md): choose a role and motion, preview a small parameter change, then apply it.
+- **Build a groove.** The [minimal techno guide](techno-quickstart.md) walks through a native kick and bass patch.
+- **Arrange a track.** [Composition and delivery](workflows.md#compose-and-deliver-a-complete-song) covers score planning, MIDI export, native realization, and verification. MIDI is a score, not a finished recording.
+- **Prepare a performance.** [Live-set construction](live-set.md) organizes scenes, roles, and bounded performance controls.
+{ .bridge-paths }
+
+## Keep control of the session
+
+Use **observe → preview → authorize → apply → verify**. A preview is not a mutation, and an accepted command is not proof that the sound is right.
+
+- Work in a project copy for experiments. Re-read the selected device and graph before changing them.
+- Treat `graph_available: false` as a hard boundary: do not invent modules, ports, or cables.
+- After an ambiguous timeout, inspect the result before retrying. See [recovery](agent/workflows.md#recovery-selection).
+- Keep project backups. Session parameter rollback and Bitwig’s global undo are different operations.
+
+## Go deeper
 
 | You want to… | Start here |
 | --- | --- |
-| Install the bridge | [Installation](installation.md) |
-| Make the first connection | [Quickstart](quickstart.md) |
-| Shape a sound from a brief | [Shaping workflow](workflows.md#shape-exposed-controls-from-a-brief) |
-| Inspect or edit a Grid graph | [Graph workflow](workflows.md#insert-and-connect-a-grid-module) |
-| Automate a repeatable local task | [Automation scripts](scripting.md) |
-| Find a command quickly | [Cheat sheet](cheatsheet.md) |
-| Connect an MCP client | [Agent reference](agent/index.md) |
-| Build or release the project | [Engineering](engineering.md) |
+| Run a repeatable script | [Python automation](scripting.md) |
+| Connect an AI or MCP client | [Integration overview](agent/index.md) |
+| Find an operation quickly | [Cheat sheet](cheatsheet.md) · [Tool reference](agent/tools.md) |
+| Understand identity, ranges, and safety | [Data and safety](agent/models.md) |
+| Look up modules or modulation sources | [Device inventory](grid-device-inventory.md) · [Modulator catalog](grid-modulator-catalog.md) |
 
-## The working method
-
-Use the same short sequence for every live change:
-
-1. **Observe** the selected device and available capabilities.
-2. **Plan** one intended change and its expected result.
-3. **Preview** the change when a preview is available.
-4. **Apply** one confirmed mutation.
-5. **Verify** the new state in Bitwig.
-6. **Recover** with undo or a saved snapshot if the result is wrong.
-
-A read-only inspection is a complete stopping point. Save only when the result
-is intentional.
-
-## What the extension provides
-
-- Selected-device, container, track, and project-history inspection.
-- Eight exposed remote controls with atomic host-thread writes.
-- Device navigation, device insertion, and host undo/redo.
-- Grid module search, insertion, graph inspection, port connections, and
-  parameter writes when the running extension reports those capabilities.
-- Preview-first shaping sessions with styles, revisions, explicit confirmation,
-  and session undo.
-- A loopback-only local bridge at `127.0.0.1:8765`.
-
-The capability response is authoritative. If `graph_available` is false, use
-selected-device controls only. Do not infer graph modules, ports, coordinates,
-or connections from another project or from the interface.
-
-## Five-minute check
-
-Install the release `.bwextension`, or build it from a source checkout:
-
-```bash
-make install-extension
-python examples/automation/grid_bridge_demo.py inspect
-```
-
-Run the command after enabling **Bitwig Grid Bridge** in **Settings →
-Controllers**. Use a copy of one of the projects in
-[Examples](https://github.com/critx-jt/bitwig-grid-bridge/tree/main/examples)
-while learning.
-
-## Next step
-
-Choose one small action from [Workflows](workflows.md). Keep the project open,
-read the result, and stop before starting a second unrelated change.
+All bridge traffic stays local. Optional Nitro inspection supplies static DSP evidence; it does not establish a live module’s identity. [Read the integration boundaries](agent/index.md) before building automation around them.

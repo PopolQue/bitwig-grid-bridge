@@ -1,5 +1,5 @@
-# Build output
-/site/
+# Generated documentation output
+/site_review/
 /dist/
 /release/
 /extension/target/
@@ -16,8 +16,72 @@ __pycache__/
 htmlcov/
 coverage.xml
 
-# Local application state
+# Private local state: generated songs, captures, native saves, session manifests,
+# evidence, listening notes, and design/review records never belong in Git.
+# Keep these files locally; ignoring a tracked file does not untrack it.
 /data/
+/.impeccable/
+/.maintainer/
+/.omp/mcp.json
+.env
+.env.*
+generated/
+captures/
+recordings/
+renders/
+exports/
+sessions/
+evidence/
+listening/
+auto-backups/
+*.capture.json
+*.manifest.json
+*.session.json
+*.snapshot.json
+*-capture.json
+*-manifest.json
+*.[mM][iI][dD]
+*.[mM][iI][dD][iI]
+*.[wW][aA][vV]
+*.[aA][iI][fF]
+*.[aA][iI][fF][fF]
+*.[fF][lL][aA][cC]
+*.[mM][pP]3
+*.[oO][gG][gG]
+*.m4a
+*.mp4
+*.mov
+*.webm
+*.bwproject
+*.bwclip
+*.bwpreset
+.bitwig-project
+
+# Examples are private by default, not a generated-song publication directory.
+# Only these authored public demonstrations are admitted. Keep this exact list
+# aligned with scripts/build_release_bundle.py and MANIFEST.in.
+/examples/*
+!/examples/README.md
+!/examples/automation/
+/examples/automation/*
+!/examples/automation/grid_bridge_demo.py
+!/examples/compositions/
+/examples/compositions/*
+!/examples/compositions/ember-pulse.json
+!/examples/compositions/glass-aperture.json
+!/examples/compositions/style-presets.json
+!/examples/projects/
+/examples/projects/*
+!/examples/projects/polygrid-fx-chain/
+/examples/projects/polygrid-fx-chain/*
+!/examples/projects/polygrid-fx-chain/.bitwig-project
+!/examples/projects/polygrid-fx-chain/polygrid-fx-chain.bwproject
+!/examples/projects/polygrid-remote-controls/
+/examples/projects/polygrid-remote-controls/*
+!/examples/projects/polygrid-remote-controls/.bitwig-project
+!/examples/projects/polygrid-remote-controls/polygrid-remote-controls.bwproject
+
+# Other local caches
 .cache/
 .ipynb_checkpoints/
 
