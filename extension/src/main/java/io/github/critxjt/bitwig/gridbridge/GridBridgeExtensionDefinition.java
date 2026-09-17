@@ -20,13 +20,13 @@ public final class GridBridgeExtensionDefinition extends ControllerExtensionDefi
     public String getAuthor() { return "critx-jt"; }
 
     @Override
-    public String getVersion() { return "0.1.0"; }
+    public String getVersion() { return "0.2.0"; }
 
     @Override
     public UUID getId() { return ID; }
 
     @Override
-    public int getRequiredAPIVersion() { return 21; }
+    public int getRequiredAPIVersion() { return 25; }
 
     @Override
     public String getHardwareVendor() { return "bitwig-grid-bridge"; }
