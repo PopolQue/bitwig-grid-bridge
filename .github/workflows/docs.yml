@@ -7,7 +7,6 @@ on:
       - "docs/**"
       - "site/**"
       - "tools/prepare_docs.py"
-      - ".tools/regen"
       - "pyproject.toml"
       - "uv.lock"
       - "bitwig_mcp_server/**"
@@ -38,9 +37,23 @@ jobs:
       - name: Set up the environment
         uses: ./.github/actions/setup-python-env
 
+      - name: Install pinned ReGen
+        env:
+          REGEN_ARCHIVE: regen-1.1.0-x86_64-unknown-linux-gnu.tar.gz
+          REGEN_SHA256: 516ad9865fe78e5c14ae239cd69e25174862e18e6c092caa0bad5cb2d84ef323
+          REGEN_URL: https://github.com/CritX-ai/ReGen/releases/download/v1.1.0/regen-1.1.0-x86_64-unknown-linux-gnu.tar.gz
+        run: |
+          mkdir -p "$RUNNER_TEMP/regen"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$REGEN_ARCHIVE" "$REGEN_URL"
+          echo "$REGEN_SHA256  $RUNNER_TEMP/$REGEN_ARCHIVE" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/$REGEN_ARCHIVE" \
+            --directory "$RUNNER_TEMP/regen" --strip-components=1
+          "$RUNNER_TEMP/regen/regen" --version
+
       - name: Build documentation
         run: |
           uv run python tools/prepare_docs.py \
+            --regen "$RUNNER_TEMP/regen/regen" \
             --base-url https://critx-jt.github.io/bitwig-grid-bridge/ \
             --output site_review
 

@@ -45,7 +45,6 @@ PUBLIC_FILES = (
     ".omp/AGENTS.md",
     ".omp/extensions/bitwig-grid.ts",
     ".omp/skills/bitwig-grid-shaping/SKILL.md",
-    ".omp/skills/bitwig-grid-shaping/command-metadata.json",
     "docs/index.md",
     "docs/quickstart.md",
     "docs/installation.md",
@@ -81,13 +80,6 @@ PUBLIC_FILES = (
     "extension/pom.xml",
     "extension/src/main/resources/META-INF/services/com.bitwig.extension.ExtensionDefinition",
     "scripts/build_release_bundle.py",
-    "scripts/grid_compatibility_suite.py",
-)
-PUBLIC_SKILL_REFERENCES = (
-    "README", "adapt", "arrange", "audit", "bolder", "clarify", "compose",
-    "craft", "critique", "delight", "distill", "document", "extract", "harden",
-    "init", "live-set", "live", "modulate", "optimize", "overdrive", "perform",
-    "polish", "quieter", "recovery", "rhythm", "shape", "sound", "translate",
 )
 EGG_INFO_FILES = (
     "PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt",
@@ -131,10 +123,6 @@ def python_sources() -> set[str]:
 
 def public_bundle_files() -> list[str]:
     files = set(PUBLIC_FILES) | set(PUBLIC_EXAMPLES) | python_sources()
-    files.update(
-        f".omp/skills/bitwig-grid-shaping/reference/{name}.md"
-        for name in PUBLIC_SKILL_REFERENCES
-    )
     files.update(path.relative_to(ROOT).as_posix() for path in (ROOT / "extension/src").rglob("*.java"))
     return sorted(files)
 
