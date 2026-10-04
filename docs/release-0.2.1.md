@@ -46,11 +46,11 @@ Grid graph.
 
 Install the matching extension and MCP adapter together. Save work and restart
 Bitwig after replacing the extension; copying the file alone is not activation
-proof. Follow [Quickstart](quickstart.md) and inspect capabilities before writes.
+proof. Follow [Quickstart](https://bgb.jeti.cc/quickstart/) and inspect capabilities before writes.
 
 This release does not provide native arranger/automation editing, MIDI import or
 voice realization, live capture, rendering/export, or project save/load. Offline
 artifacts are not evidence of those capabilities. The earlier macOS live
 verification remains explicitly labelled as a tested **0.2.0** build in
-[Installation](installation.md#local-macos-verification); it is not promoted to
+[Installation](https://bgb.jeti.cc/installation/#local-macos-verification); it is not promoted to
 verification of newly packaged bytes.
