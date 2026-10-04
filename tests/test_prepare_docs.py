@@ -2,7 +2,7 @@
 
 import re
 
-from tools.prepare_docs import _layer_ranks, flow_diagram
+from tools.prepare_docs import _layer_ranks, build_md, flow_diagram, rewrite_internal_links
 
 
 def test_feedback_keeps_the_authored_live_set_branch_with_its_siblings():
@@ -63,3 +63,15 @@ flowchart LR
     false_x, _ = label_boxes["graph_available = false"]
     assert true_x + true_width < false_x
     assert "flow-label-leader" not in svg
+
+
+def test_nested_guide_links_resolve_to_the_site_root_with_fragment():
+    md = build_md()
+    tokens = md.parse("[Producer guide](../index.md#start)")
+    rewrite_internal_links(
+        tokens, {"index.md": ""}, {}, "docs/agent/index.md", "agent"
+    )
+
+    rendered = md.renderer.render(tokens, md.options, {})
+
+    assert 'href="../#start"' in rendered

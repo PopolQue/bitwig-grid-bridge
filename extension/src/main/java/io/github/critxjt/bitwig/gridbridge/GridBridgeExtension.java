@@ -7,7 +7,6 @@ import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorDeviceFollowMode;
 import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.TrackBank;
-import com.bitwig.extension.controller.api.Device;
 import com.bitwig.extension.controller.api.Parameter;
 import com.bitwig.extension.controller.api.Action;
 import com.bitwig.extension.controller.api.Application;
@@ -21,6 +20,7 @@ import java.io.OutputStreamWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.concurrent.Callable;
@@ -42,11 +42,13 @@ public final class GridBridgeExtension extends ControllerExtension {
 
     private final ControllerHost host;
     private CursorDevice cursorDevice;
+    private CursorDevice primaryDevice;
     private CursorRemoteControlsPage remotePage;
     private Application application;
     private Project project;
     private CursorTrack cursorTrack;
     private TrackBank trackBank;
+    private HostAccess hostAccess;
     private ServerSocket serverSocket;
     private ExecutorService clients;
     private Thread acceptThread;
@@ -58,9 +60,10 @@ public final class GridBridgeExtension extends ControllerExtension {
 
     @Override
     public void init() {
+        GridGraphAccess.initialize(host.getHostVersion());
         cursorTrack = host.createCursorTrack(
                 "BitwigGridBridgeTrack", "Bitwig Grid Bridge cursor", 0, 0, true);
-        trackBank = host.createMainTrackBank(16, 0, 0);
+        trackBank = host.createMainTrackBank(64, 8, 0);
         for (int i = 0; i < trackBank.getCapacityOfBank(); i++) {
             trackBank.getItemAt(i).exists().markInterested();
             trackBank.getItemAt(i).name().markInterested();
@@ -68,14 +71,10 @@ public final class GridBridgeExtension extends ControllerExtension {
         cursorDevice = cursorTrack.createCursorDevice(
                 "BitwigGridBridgeDevice", "Bitwig Grid Bridge device", 0,
                 CursorDeviceFollowMode.FOLLOW_SELECTION);
-        try {
-            Device primaryDevice = cursorTrack.getPrimaryDevice();
-            if (primaryDevice != null) {
-                cursorDevice.selectDevice(primaryDevice);
-            }
-        } catch (RuntimeException error) {
-            host.println("Bitwig Grid Bridge could not pin the initial device: " + error);
-        }
+        primaryDevice = cursorTrack.createCursorDevice(
+                "BitwigGridBridgePrimary", "Bitwig Grid Bridge primary device", 0,
+                CursorDeviceFollowMode.FIRST_INSTRUMENT_OR_DEVICE);
+        primaryDevice.exists().markInterested();
         application = host.createApplication();
         project = host.getProject();
         application.projectName().markInterested();
@@ -100,6 +99,8 @@ public final class GridBridgeExtension extends ControllerExtension {
             parameter.value().markInterested();
             parameter.displayedValue().markInterested();
         }
+        hostAccess = new HostAccess(
+                host, cursorTrack, cursorDevice, trackBank, application, project, this::runOnHost);
 
         clients = Executors.newCachedThreadPool(r -> {
             Thread thread = new Thread(r, "bitwig-grid-bridge-client");
@@ -154,6 +155,9 @@ public final class GridBridgeExtension extends ControllerExtension {
             return error("empty command");
         }
         try {
+            if (hostAccess.handles(parts[0])) {
+                return hostAccess.handle(parts);
+            }
             return switch (parts[0].toLowerCase(Locale.ROOT)) {
                 case "state" -> state();
                 case "set" -> {
@@ -166,27 +170,32 @@ public final class GridBridgeExtension extends ControllerExtension {
                 case "history" -> history();
                 case "actions" -> actions(parts);
                 case "action" -> invokeAction(parts);
-                case "insert" -> insertDevice(parts);
                 case "undo" -> { runOnHost(() -> { application.undo(); return null; }); yield "{\"ok\":true}"; }
                 case "redo" -> { runOnHost(() -> { application.redo(); return null; }); yield "{\"ok\":true}"; }
                 case "capabilities" -> capabilities();
                 case "inspect" -> inspect();
                 case "graph-capabilities" ->
-                        runOnHost(() -> GridGraphAccess.capabilities(cursorDevice));
-                case "graph-state" -> runOnHost(() -> GridGraphAccess.snapshot(cursorDevice));
-                case "graph-clear" -> graphClear();
+                        GridGraphAccess.capabilities(cursorDevice);
+                case "graph-state" -> GridGraphAccess.readOnDocumentThread(
+                        () -> GridGraphAccess.snapshot(cursorDevice));
+                case "graph-edit" -> graphEdit(parts);
                 case "graph-modulators" -> graphModulators(parts);
                 case "graph-host-modulators" ->
                         runOnHost(() -> GridGraphAccess.hostModulators(cursorDevice));
-                case "graph-insert-modulator" -> graphInsertModulator(parts);
-                case "graph-connect-modulator" -> graphConnectModulator(parts);
-                case "graph-set-modulator" -> graphSetModulator(parts);
                 case "graph-catalog" -> graphCatalog(parts);
-                case "graph-insert" -> graphInsert(parts);
-                case "graph-move" -> graphMove(parts);
-                case "graph-set" -> graphSetParameter(parts);
-                case "graph-connect" -> graphConnect(parts);
-                case "graph-disconnect" -> graphDisconnect(parts);
+                case "device-catalog" -> GridGraphAccess.readOnDocumentThread(
+                        () -> GridGraphAccess.deviceCatalog(query(parts)));
+                case "graph-resolve" -> {
+                    require(parts, 5);
+                    if (parts[4].length() > 1368) {
+                        throw new IllegalArgumentException("display_value is too long");
+                    }
+                    String display = new String(java.util.Base64.getUrlDecoder().decode(parts[4]),
+                            StandardCharsets.UTF_8);
+                    yield GridGraphAccess.readOnDocumentThread(
+                            () -> GridGraphAccess.resolveParameter(
+                                    cursorDevice, parts[1], parts[2], parts[3], display));
+                }
                 case "batch" -> batch(parts);
                 case "tracks" -> tracks();
                 case "track" -> track(parts);
@@ -207,11 +216,10 @@ public final class GridBridgeExtension extends ControllerExtension {
                     return "{\"ok\":true,\"selection\":\"device-first\"}";
                 });
                 case "device-primary" -> runOnHost(() -> {
-                    com.bitwig.extension.controller.api.Device device = cursorTrack.getPrimaryDevice();
-                    if (device == null) {
+                    if (!primaryDevice.exists().get()) {
                         throw new IllegalStateException("cursor track has no primary device");
                     }
-                    cursorDevice.selectDevice(device);
+                    cursorDevice.selectDevice(primaryDevice);
                     return "{\"ok\":true,\"selection\":\"device-primary\"}";
                 });
                 case "device-editor" -> runOnHost(() -> {
@@ -232,18 +240,21 @@ public final class GridBridgeExtension extends ControllerExtension {
         }
     }
     private String capabilities() {
-        return runOnHost(() -> {
-            String graph = GridGraphAccess.capabilities(cursorDevice);
-            boolean graphAvailable = graph.contains("\"graph_available\":true");
-            return "{\"ok\":true,\"protocol\":3,\"graph_available\":"
-                    + graphAvailable
-                    + ",\"selected_device\":true,\"remote_controls\":true"
-                    + ",\"container_inspection\":true,\"batch_writes\":true"
-                    + ",\"host_thread_scheduling\":true,\"application_actions\":true"
-                    + ",\"device_insertion\":true,\"undo_redo\":true"
-                    + ",\"max_remote_controls\":" + CONTROL_COUNT
-                    + ",\"grid_graph\":" + graph + "}";
-        });
+        String graph = GridGraphAccess.capabilities(cursorDevice);
+        boolean graphAvailable = graph.contains("\"graph_available\":true");
+        return "{\"ok\":true,\"protocol\":4,\"graph_available\":"
+                + graphAvailable
+                + ",\"selected_device\":true,\"remote_controls\":true"
+                + ",\"host_version\":" + json(host.getHostVersion())
+                + ",\"host_platform\":" + json(host.getPlatformType().name())
+                + ",\"container_inspection\":true,\"batch_writes\":true"
+                + ",\"host_thread_scheduling\":true,\"application_actions\":true"
+                + ",\"device_insertion\":true,\"undo_redo\":true"
+                + ",\"song_state\":true,\"transport_control\":true"
+                + ",\"mix_controls\":true,\"device_inventory\":true"
+                + ",\"guarded_device_mutations\":true,\"track_bank_capacity\":64"
+                + ",\"max_remote_controls\":" + CONTROL_COUNT
+                + ",\"grid_graph\":" + graph + "}";
     }
 
     private String history() {
@@ -292,162 +303,134 @@ public final class GridBridgeExtension extends ControllerExtension {
                     + ",\"name\":" + json(selected.name().get()) + "}";
         });
     }
+    private static String query(String[] parts) {
+        if (parts.length == 1) {
+            return "";
+        }
+        StringBuilder joined = new StringBuilder(parts[1]);
+        for (int i = 2; i < parts.length; i++) {
+            joined.append(' ').append(parts[i]);
+        }
+        return joined.toString();
+    }
+
     private String graphCatalog(String[] parts) {
-        String query = null;
-        if (parts.length > 1) {
-            StringBuilder joined = new StringBuilder(parts[1]);
-            for (int i = 2; i < parts.length; i++) {
-                joined.append(' ').append(parts[i]);
-            }
-            query = joined.toString();
-        }
-        String finalQuery = query;
-        return runOnHost(() -> GridGraphAccess.catalog(finalQuery));
+        return GridGraphAccess.readOnDocumentThread(() -> GridGraphAccess.catalog(query(parts)));
     }
+
     private String graphModulators(String[] parts) {
-        String query = null;
-        if (parts.length > 1) {
-            StringBuilder joined = new StringBuilder(parts[1]);
-            for (int i = 2; i < parts.length; i++) {
-                joined.append(' ').append(parts[i]);
+        return GridGraphAccess.readOnDocumentThread(() -> GridGraphAccess.modulatorCatalog(query(parts)));
+    }
+
+    private String graphEdit(String[] parts) {
+        if (parts.length < 3) {
+            throw new IllegalArgumentException("graph-edit requires a revision and operation");
+        }
+        String revision = parts[1];
+        String operation = parts[2];
+        switch (operation) {
+            case "insert", "insert-modulator" -> {
+                requireExact(parts, 6);
+                java.util.UUID packageId = java.util.UUID.fromString(parts[3]);
+                int x = Integer.parseInt(parts[4]);
+                int y = Integer.parseInt(parts[5]);
+                requireCoordinates(x, y);
+                return awaitGraphMutation("inserting a Grid module", revision, completion -> {
+                    if (operation.equals("insert-modulator")) {
+                        GridGraphAccess.insertModulator(cursorDevice, packageId, x, y, completion);
+                    } else {
+                        GridGraphAccess.insert(cursorDevice, packageId, x, y, completion);
+                    }
+                });
             }
-            query = joined.toString();
+            case "set", "set-modulator" -> {
+                requireExact(parts, 6);
+                String parameterId = new String(
+                        Base64.getUrlDecoder().decode(parts[4]), StandardCharsets.UTF_8);
+                if (parameterId.isEmpty()) {
+                    throw new IllegalArgumentException("parameter ID must not be empty");
+                }
+                return awaitGraphMutation("setting a Grid parameter", revision, completion -> {
+                    if (operation.equals("set-modulator")) {
+                        GridGraphAccess.setModulatorParameter(
+                                cursorDevice, parts[3], parameterId, parts[5], completion);
+                    } else {
+                        GridGraphAccess.setParameter(
+                                cursorDevice, parts[3], parameterId, parts[5], completion);
+                    }
+                });
+            }
+            case "connect", "connect-modulator" -> {
+                requireExact(parts, 7);
+                int sourcePort = Integer.parseInt(parts[4]);
+                int targetPort = Integer.parseInt(parts[6]);
+                return awaitGraphMutation("connecting Grid ports", revision, completion -> {
+                    if (operation.equals("connect-modulator")) {
+                        GridGraphAccess.connectModulator(
+                                cursorDevice, parts[3], sourcePort, parts[5], targetPort, completion);
+                    } else {
+                        GridGraphAccess.connect(
+                                cursorDevice, parts[3], sourcePort, parts[5], targetPort, completion);
+                    }
+                });
+            }
+            case "disconnect" -> {
+                requireExact(parts, 5);
+                int targetPort = Integer.parseInt(parts[4]);
+                return awaitGraphMutation("disconnecting Grid ports", revision, completion ->
+                        GridGraphAccess.disconnect(cursorDevice, parts[3], targetPort, completion));
+            }
+            case "move" -> {
+                requireExact(parts, 6);
+                int x = Integer.parseInt(parts[4]);
+                int y = Integer.parseInt(parts[5]);
+                requireCoordinates(x, y);
+                return awaitGraphMutation("moving a Grid module", revision, completion ->
+                        GridGraphAccess.move(cursorDevice, parts[3], x, y, completion));
+            }
+            case "clear" -> {
+                requireExact(parts, 3);
+                return awaitGraphMutation("clearing the Grid graph", revision, completion ->
+                        GridGraphAccess.clear(cursorDevice, completion));
+            }
+            default -> throw new IllegalArgumentException("unknown graph edit: " + operation);
         }
-        String finalQuery = query;
-        return runOnHost(() -> GridGraphAccess.modulatorCatalog(finalQuery));
     }
 
-    private String graphInsertModulator(String[] parts) {
-        require(parts, 4);
-        java.util.UUID moduleId;
-        try {
-            moduleId = java.util.UUID.fromString(parts[1]);
-        } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("modulator package id must be a UUID", error);
+    private static void requireExact(String[] parts, int length) {
+        if (parts.length != length) {
+            throw new IllegalArgumentException("unexpected number of command arguments");
         }
-        int x = Integer.parseInt(parts[2]);
-        int y = Integer.parseInt(parts[3]);
-        if (Math.abs(x) > 4096 || Math.abs(y) > 4096) {
+    }
+
+    private static void requireCoordinates(int x, int y) {
+        if (x < -4096 || x > 4096 || y < -4096 || y > 4096) {
             throw new IllegalArgumentException("Grid coordinates must be between -4096 and 4096");
         }
-        return awaitGraphMutation(
-                "loading the Grid modulator",
-                completion -> GridGraphAccess.insertModulator(
-                        cursorDevice, moduleId, x, y, completion));
-    }
-
-    private String graphConnectModulator(String[] parts) {
-        require(parts, 5);
-        String sourceModule = parts[1];
-        int sourcePort = Integer.parseInt(parts[2]);
-        String targetModule = parts[3];
-        int targetPort = Integer.parseInt(parts[4]);
-        return awaitGraphMutation(
-                "connecting the Grid modulator",
-                completion -> GridGraphAccess.connectModulator(
-                        cursorDevice,
-                        sourceModule,
-                        sourcePort,
-                        targetModule,
-                        targetPort,
-                        completion));
-    }
-    private String graphSetModulator(String[] parts) {
-        require(parts, 4);
-        return awaitGraphMutation(
-                "tuning a Grid modulator",
-                completion -> GridGraphAccess.setModulatorParameter(
-                        cursorDevice, parts[1], parts[2], parts[3], completion));
-    }
-
-    private String graphInsert(String[] parts) {
-        require(parts, 4);
-        java.util.UUID moduleId;
-        try {
-            moduleId = java.util.UUID.fromString(parts[1]);
-        } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("module package id must be a UUID", error);
-        }
-        int x = Integer.parseInt(parts[2]);
-        int y = Integer.parseInt(parts[3]);
-        if (Math.abs(x) > 4096 || Math.abs(y) > 4096) {
-            throw new IllegalArgumentException("Grid coordinates must be between -4096 and 4096");
-        }
-        return awaitGraphMutation(
-                "loading the Grid module",
-                completion -> GridGraphAccess.insert(
-                        cursorDevice, moduleId, x, y, completion));
-    }
-
-    private String graphMove(String[] parts) {
-        require(parts, 4);
-        int x = Integer.parseInt(parts[2]);
-        int y = Integer.parseInt(parts[3]);
-        if (Math.abs(x) > 4096 || Math.abs(y) > 4096) {
-            throw new IllegalArgumentException("Grid coordinates must be between -4096 and 4096");
-        }
-        return awaitGraphMutation(
-                "moving a Grid module",
-                completion -> GridGraphAccess.move(cursorDevice, parts[1], x, y, completion));
-    }
-
-    private String graphClear() {
-        return awaitGraphMutation(
-                "clearing the Grid graph",
-                completion -> GridGraphAccess.clear(cursorDevice, completion));
-    }
-
-
-    private String graphSetParameter(String[] parts) {
-        require(parts, 4);
-        return awaitGraphMutation(
-                "setting a Grid parameter",
-                completion -> GridGraphAccess.setParameter(
-                        cursorDevice, parts[1], parts[2], parts[3], completion));
-    }
-
-    private String graphConnect(String[] parts) {
-        require(parts, 5);
-        String sourceModule = parts[1];
-        int sourcePort = Integer.parseInt(parts[2]);
-        String targetModule = parts[3];
-        int targetPort = Integer.parseInt(parts[4]);
-        return awaitGraphMutation(
-                "connecting Grid ports",
-                completion -> GridGraphAccess.connect(
-                        cursorDevice,
-                        sourceModule,
-                        sourcePort,
-                        targetModule,
-                        targetPort,
-                        completion));
-    }
-
-    private String graphDisconnect(String[] parts) {
-        require(parts, 3);
-        String targetModule = parts[1];
-        int targetPort = Integer.parseInt(parts[2]);
-        return awaitGraphMutation(
-                "disconnecting Grid ports",
-                completion -> GridGraphAccess.disconnect(
-                        cursorDevice, targetModule, targetPort, completion));
     }
     private String awaitGraphMutation(
             String description,
+            String expectedRevision,
             Consumer<Consumer<String>> start) {
         AtomicReference<String> response = new AtomicReference<>();
         CountDownLatch completed = new CountDownLatch(1);
-        runOnHost(() -> {
-            start.accept(value -> {
-                if (response.compareAndSet(null, value)) {
-                    completed.countDown();
-                }
-            });
-            return null;
+        Consumer<String> finish = value -> {
+            if (response.compareAndSet(null, value)) {
+                completed.countDown();
+            }
+        };
+        GridGraphAccess.dispatch(() -> {
+            try {
+                GridGraphAccess.requireRevision(cursorDevice, expectedRevision);
+                start.accept(finish);
+            } catch (Exception failure) {
+                finish.accept(error(failure.toString()));
+            }
         });
         try {
             if (!completed.await(10, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("Timed out " + description);
+                throw new IllegalStateException(
+                        "Timed out " + description + "; observe the graph before any further write");
             }
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
@@ -459,7 +442,7 @@ public final class GridBridgeExtension extends ControllerExtension {
 
 
     private String actions(String[] parts) {
-        String filter = parts.length > 1 ? parts[1].toLowerCase(Locale.ROOT) : "";
+        String filter = query(parts).toLowerCase(Locale.ROOT);
         return runOnHost(() -> {
             StringBuilder result = new StringBuilder("{\"ok\":true,\"actions\":[");
             boolean first = true;
@@ -491,28 +474,6 @@ public final class GridBridgeExtension extends ControllerExtension {
     }
 
 
-    private String insertDevice(String[] parts) {
-        require(parts, 3);
-        String position = parts[1].toLowerCase(Locale.ROOT);
-        if (!position.equals("before") && !position.equals("after")) {
-            throw new IllegalArgumentException("position must be before or after");
-        }
-        java.util.UUID deviceId;
-        try {
-            deviceId = java.util.UUID.fromString(parts[2]);
-        } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("device id must be a UUID", error);
-        }
-        return runOnHost(() -> {
-            if (position.equals("before")) {
-                cursorDevice.beforeDeviceInsertionPoint().insertBitwigDevice(deviceId);
-            } else {
-                cursorDevice.afterDeviceInsertionPoint().insertBitwigDevice(deviceId);
-            }
-            return "{\"ok\":true,\"position\":" + json(position)
-                    + ",\"device_id\":" + json(deviceId.toString()) + "}";
-        });
-    }
 
     private String inspect() {
         return runOnHost(() -> {
@@ -555,11 +516,15 @@ public final class GridBridgeExtension extends ControllerExtension {
     }
 
     private String state() {
+        boolean graphAvailable = GridGraphAccess.graphAvailable(cursorDevice);
+        String selection = hostAccess.selectionMetadata();
         return runOnHost(() -> {
-            StringBuilder result = new StringBuilder("{\"ok\":true,\"graph_available\":false");
+            StringBuilder result = new StringBuilder("{\"ok\":true,\"graph_available\":")
+                    .append(graphAvailable);
             result.append(",\"exists\":").append(cursorDevice.exists().get());
             result.append(",\"name\":").append(json(cursorDevice.name().get()));
             result.append(",\"device_type\":").append(json(cursorDevice.deviceType().get()));
+            result.append(",\"selection\":").append(selection);
             result.append(",\"parameters\":[");
             for (int i = 0; i < CONTROL_COUNT; i++) {
                 if (i > 0) result.append(',');

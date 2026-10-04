@@ -9,6 +9,8 @@ import time
 from typing import Any
 
 from bitwig_mcp_server.bridge import GridBridgeClient, GridBridgeError
+from bitwig_mcp_server.grid_composition import GridCompositionManager
+from bitwig_mcp_server.grid_patch import GridPatchManager
 
 from .client import BitwigOSCClient
 from .error_handler import ErrorHandler
@@ -72,6 +74,9 @@ class BitwigOSCController:
         self.last_refresh = 0.0
         self.connection_attempts = 0
         self.parameter_snapshots: dict[str, dict[str, Any]] = {}
+        # Own managers before concurrent MCP calls can start worker threads.
+        self.grid_composition_manager = GridCompositionManager()
+        self.grid_patch_manager = GridPatchManager()
         # In-memory snapshots are intentionally process-local. They provide
         # safe comparison/apply workflows for the OSC parameter surface;
         # Grid topology is read and mutated through the bridge graph API.
@@ -83,30 +88,21 @@ class BitwigOSCController:
     def start(self) -> None:
         """Start the configured bridge or deprecated OSC transport.
 
-        The supported MCP path requires a responsive local Grid Bridge. Legacy
-        direct callers may still opt into connectionless OSC startup.
+        Native operations require the bridge; offline composition and audio-file
+        tools remain available when Bitwig is stopped. Legacy direct callers may
+        still opt into OSC startup.
 
         Raises:
-            GridBridgeError: If the configured Grid Bridge is unavailable.
             ConnectionError: If the deprecated local OSC socket cannot start.
         """
         if not self.osc_enabled:
-            if self.bridge is None:
-                raise GridBridgeError("Bitwig Grid bridge is not configured")
-            if not self.bridge.ping():
-                raise GridBridgeError(
-                    f"Bitwig Grid bridge is unavailable at "
-                    f"{self.bridge.host}:{self.bridge.port}"
-                )
-            self.bridge_available = True
+            self.bridge_available = self.bridge is not None and self.bridge.ping()
             self.ready = True
-            self.connected = True
+            self.connected = self.bridge_available
             self.connection_attempts = 0
-            self.error_handler.record_success()
-            logger.info(
-                "Bitwig Grid bridge controller ready at "
-                f"{self.bridge.host}:{self.bridge.port}"
-            )
+            if self.bridge_available:
+                self.error_handler.record_success()
+            logger.info("MCP adapter ready; native bridge available: %s", self.bridge_available)
             return
 
         try:
@@ -529,8 +525,10 @@ class BitwigOSCController:
                     "properties": {
                         "name": payload.get("name"),
                         "device_type": payload.get("device_type"),
+                        "selection_token": payload.get("selection", {}).get("selection_token"),
                     },
                     "parameters": parameters,
+                    "selection": payload.get("selection", {}),
                 }
                 if result["graph_available"]:
                     result["graph"] = bridge.graph_state()
@@ -667,11 +665,13 @@ class BitwigOSCController:
                 "error": str(error),
             }
 
-    def grid_insert_modulator(self, package_id: str, x: int, y: int) -> dict[str, Any]:
+    def grid_insert_modulator(
+        self, package_id: str, x: int, y: int, expected_revision: str
+    ) -> dict[str, Any]:
         """Insert a cataloged Grid modulator at graph coordinates."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
-        return self._require_bridge().graph_insert_modulator(package_id, x, y)
+        return self._require_bridge().graph_insert_modulator(package_id, x, y, expected_revision)
 
     def grid_connect_modulator(
         self,
@@ -679,6 +679,7 @@ class BitwigOSCController:
         source_port: int,
         target_module_id: str,
         target_port: int,
+        expected_revision: str,
     ) -> dict[str, Any]:
         """Connect a cataloged Grid modulator to a Grid input."""
         if not self._ensure_bridge_available():
@@ -688,6 +689,7 @@ class BitwigOSCController:
             source_port,
             target_module_id,
             target_port,
+            expected_revision,
         )
 
     def grid_set_modulator_parameter(
@@ -695,27 +697,31 @@ class BitwigOSCController:
         module_id: str,
         parameter_id: str,
         value: float | int | bool,
+        expected_revision: str,
     ) -> dict[str, Any]:
         """Tune one parameter on a cataloged Grid modulator."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
         return self._require_bridge().graph_set_modulator_parameter(
-            module_id, parameter_id, value
+            module_id, parameter_id, value, expected_revision
         )
 
-    def grid_insert_module(self, package_id: str, x: int, y: int) -> dict[str, Any]:
+    def grid_insert_module(
+        self, package_id: str, x: int, y: int, expected_revision: str
+    ) -> dict[str, Any]:
         """Insert a Grid module at graph coordinates."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
-        return self._require_bridge().graph_insert(package_id, x, y)
+        return self._require_bridge().graph_insert(package_id, x, y, expected_revision)
 
     def grid_set_module_parameter(
-        self, module_id: str, parameter_id: str, value: float | int | bool
+        self, module_id: str, parameter_id: str, value: float | int | bool,
+        expected_revision: str
     ) -> dict[str, Any]:
         """Set one editable Grid module parameter."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
-        return self._require_bridge().graph_set_parameter(module_id, parameter_id, value)
+        return self._require_bridge().graph_set_parameter(module_id, parameter_id, value, expected_revision)
 
     def grid_connect_modules(
         self,
@@ -723,21 +729,39 @@ class BitwigOSCController:
         source_port: int,
         target_module_id: str,
         target_port: int,
+        expected_revision: str,
     ) -> dict[str, Any]:
         """Connect a Grid output port to a Grid input port."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
         return self._require_bridge().graph_connect(
-            source_module_id, source_port, target_module_id, target_port
+            source_module_id, source_port, target_module_id, target_port, expected_revision
         )
 
     def grid_disconnect_module(
-        self, target_module_id: str, target_port: int
+        self, target_module_id: str, target_port: int, expected_revision: str
     ) -> dict[str, Any]:
         """Disconnect a Grid input port."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
-        return self._require_bridge().graph_disconnect(target_module_id, target_port)
+        return self._require_bridge().graph_disconnect(target_module_id, target_port, expected_revision)
+
+    def grid_move_module(
+        self, module_id: str, x: int, y: int, expected_revision: str
+    ) -> dict[str, Any]:
+        if not self._ensure_bridge_available():
+            raise GridBridgeError("Bitwig Grid bridge is unavailable")
+        return self._require_bridge().graph_move(module_id, x, y, expected_revision)
+
+    def grid_clear_graph(self, expected_revision: str) -> dict[str, Any]:
+        if not self._ensure_bridge_available():
+            raise GridBridgeError("Bitwig Grid bridge is unavailable")
+        bridge = self._require_bridge()
+        before = bridge.graph_state()
+        if before.get("revision") != expected_revision:
+            raise GridBridgeError("Grid graph changed; re-read and review before clearing")
+        result = bridge.graph_clear(expected_revision)
+        return {**result, "before": before}
 
     def grid_history(self) -> dict[str, Any]:
         """Return Bitwig project history state from the local bridge."""
@@ -765,11 +789,13 @@ class BitwigOSCController:
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
         return self._require_bridge().invoke_action(action_id)
 
-    def grid_insert_device(self, position: str, device_id: str) -> dict[str, Any]:
+    def grid_insert_device(
+        self, position: str, device_id: str, expected_selection_token: str
+    ) -> dict[str, Any]:
         """Insert a Bitwig device through the local bridge."""
         if not self._ensure_bridge_available():
             raise GridBridgeError("Bitwig Grid bridge is unavailable")
-        return self._require_bridge().insert_device(position, device_id)
+        return self._require_bridge().insert_device(position, device_id, expected_selection_token)
 
     def grid_undo(self) -> dict[str, Any]:
         """Undo the latest Bitwig host operation."""

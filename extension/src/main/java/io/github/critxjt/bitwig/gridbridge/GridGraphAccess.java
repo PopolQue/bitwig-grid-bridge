@@ -1,18 +1,35 @@
 package io.github.critxjt.bitwig.gridbridge;
 
 import com.bitwig.extension.controller.api.CursorDevice;
-import com.bitwig.extension.controller.api.ModulationSource;
+import com.bitwig.extension.controller.api.DeleteableObject;
+import com.bitwig.extension.controller.api.InsertionPoint;
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -24,6 +41,298 @@ import java.util.stream.Stream;
  * pretending that remote controls are graph nodes.
  */
 final class GridGraphAccess {
+    private static final String SUPPORTED_VERSION = "6.1.1";
+    private static final UUID REFERENCE_MODULE =
+            UUID.fromString("ca05aebd-ecaf-4d57-b0f6-c04ce81674c4");
+    private static String runtimeVersion = "unknown";
+    private static volatile String runtimeProblem = "private runtime has not been initialized";
+    private static Class<?> graphType;
+    private static Class<?> deviceType;
+    private static Class<?> moduleType;
+    private static Method graphAccessor;
+    private static Method insertMethod;
+    private static Method moveMethod;
+    private static Method clearMethod;
+    private static Method connectMethod;
+    private static Method ownerMethod;
+    private static Method catalogMethod;
+    private static Method resourceMethod;
+    private static Method applicationMethod;
+    private static Method resourceManagerMethod;
+    private static Method documentThreadMethod;
+    private static Method dispatchMethod;
+    private static List<CatalogEntry> cachedCatalog;
+    private static List<CatalogEntry> cachedDevices;
+    private static Method parseDisplayMethod;
+    private static Method formatDisplayMethod;
+    private static EnumSet<?> numberFormatFlags;
+    private static Method deleteDeviceObjectsMethod;
+    private static Method deviceLibraryMethod;
+    private static Method deviceFileMethod;
+    private static Method insertDeviceFileMethod;
+    private static Constructor<?> fileHandleConstructor;
+    private static Method hostModulatorListMethod;
+    private static Method hostModulatorNameMethod;
+    private static Method hostModulatorNameValueMethod;
+    private static Method hostModulatorMappingMethod;
+    private static Method hostMappingCountMethod;
+    private static Method hostMappingItemsMethod;
+    private static boolean hostModulatorsAvailable;
+    private static String hostModulatorProblem = "host-modulator reader has not been initialized";
+    private static final String DECIMAL = "(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)";
+    private static final Pattern DISPLAY_NUMBER = Pattern.compile(
+            "[+\\-\\u2212]?" + DECIMAL + "(?:\\s*/\\s*" + DECIMAL + ")?\\s*"
+                    + "(?:khz|hz|ms|s|st|oct|db|%|bpm|beats|bars|k|m|cents|c)?",
+            Pattern.CASE_INSENSITIVE);
+    private static ParameterBinding[] parameterBindings;
+    private static WeakReference<Object> observedGraph = new WeakReference<>(null);
+    private static String observedGraphId;
+    private static final HexFormat HEX = HexFormat.of();
+    private static final ThreadLocal<MessageDigest> DIGEST = ThreadLocal.withInitial(() -> {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException error) {
+            throw new ExceptionInInitializerError(error);
+        }
+    });
+    private static final ClassValue<Map<String, Method>> READERS = new ClassValue<>() {
+        @Override
+        protected Map<String, Method> computeValue(Class<?> type) {
+            Map<String, Method> readers = new HashMap<>();
+            for (Method method : type.getMethods()) {
+                if (method.getParameterCount() == 0
+                        && !Modifier.isStatic(method.getModifiers()) && !method.isBridge()) {
+                    method.setAccessible(true);
+                    readers.put(method.getName(), method);
+                }
+            }
+            return readers;
+        }
+    };
+
+    private record ParameterBinding(
+            Class<?> model, Method setter, Class<?> valueType, String getter,
+            String definition, String minimum, String maximum, boolean enumeration) {
+    }
+
+    static void initialize(String version) {
+        runtimeVersion = version;
+        runtimeProblem = "unsupported Bitwig private runtime: expected "
+                + SUPPORTED_VERSION + ", got " + version;
+        cachedCatalog = null;
+        cachedDevices = null;
+        hostModulatorProblem = "host-modulator hierarchy binding is unavailable";
+        hostModulatorsAvailable = false;
+        hostModulatorListMethod = null;
+        hostModulatorNameMethod = null;
+        hostModulatorNameValueMethod = null;
+        hostModulatorMappingMethod = null;
+        hostMappingCountMethod = null;
+        hostMappingItemsMethod = null;
+        if (!SUPPORTED_VERSION.equals(version)) {
+            return;
+        }
+        try {
+            ClassLoader loader = GridGraphAccess.class.getClassLoader();
+            Class<?> catalog = Class.forName(
+                    "com.bitwig.flt.packaging.core.YPS", false, loader);
+            Class<?> application = Class.forName("com.bitwig.flt.app.ERr", false, loader);
+            Class<?> graph = Class.forName(
+                    "com.bitwig.flt.document.core.master.device.aXX", false, loader);
+            Class<?> callback = Class.forName("com.bitwig.base.async.xsv", false, loader);
+            Class<?> manager = Class.forName("KVE", false, loader);
+            Class<?> device = Class.forName(
+                    "com.bitwig.flt.document.core.master.device.fIY", false, loader);
+            Class<?> module = Class.forName(
+                    "com.bitwig.flt.document.core.master.device.gof", false, loader);
+            Class<?> input = Class.forName(
+                    "com.bitwig.flt.document.core.master.device.nqT", false, loader);
+            Class<?> output = Class.forName("Y1f", false, loader);
+            Class<?> object = Class.forName("com.bitwig.ramona.core.OLV", false, loader);
+            catalogMethod = catalog.getDeclaredMethod("Qrv");
+            resourceMethod = catalog.getDeclaredMethod("Qrv", UUID.class, manager);
+            applicationMethod = application.getDeclaredMethod("bFD");
+            resourceManagerMethod = application.getMethod("tvx");
+            dispatchMethod = application.getMethod("asyncExec", Runnable.class);
+            documentThreadMethod = application.getMethod("isEventDispatchThread");
+            requireReturnType(catalogMethod, List.class);
+            requireReturnType(resourceMethod, File.class);
+            requireReturnType(applicationMethod, application);
+            requireReturnType(resourceManagerMethod, manager);
+            requireReturnType(dispatchMethod, void.class);
+            requireReturnType(documentThreadMethod, boolean.class);
+            graphAccessor = device.getMethod("KR3");
+            insertMethod = graph.getDeclaredMethod(
+                    "Qrv", String.class, int.class, int.class, callback);
+            moveMethod = graph.getDeclaredMethod(
+                    "Qrv", module, Collection.class, int.class, int.class, callback);
+            moveMethod.setAccessible(true);
+            clearMethod = graph.getMethod("Qrv", List.class);
+            connectMethod = input.getMethod("Qrv", output);
+            ownerMethod = object.getMethod("WFU", Class.class);
+            requireReturnType(graphAccessor, graph);
+            requireReturnType(insertMethod, void.class);
+            requireReturnType(moveMethod, void.class);
+            requireReturnType(clearMethod, void.class);
+            requireReturnType(connectMethod, void.class);
+            requireReturnType(graph.getMethod("cg_"), Stream.class);
+            requireReturnType(module.getMethod("ax_"), String.class);
+            requireReturnType(module.getMethod("ftm"), UUID.class);
+            requireReturnType(module.getMethod("xtC"), int.class);
+            requireReturnType(module.getMethod("zRF"), int.class);
+            requireReturnType(module.getMethod("ENU"), Stream.class);
+            requireReturnType(module.getMethod("psx"), Stream.class);
+            // Bitwig 6.1.1 Tbh.nLL() exposes the attached HME hierarchy.
+            // HME.Qrv()/Grz() plus rIZ count/items expose names and mappings.
+            try {
+                Class<?> hostModulator = Class.forName(
+                        "com.bitwig.flt.document.core.master.device.HME", false, loader);
+                Class<?> hostName = Class.forName("nKp", false, loader);
+                Class<?> hostMapping = Class.forName(
+                        "com.bitwig.ramona.core.rIZ", false, loader);
+                hostModulatorListMethod = device.getMethod("nLL");
+                hostModulatorNameMethod = hostModulator.getMethod("Qrv");
+                hostModulatorNameValueMethod = hostName.getMethod("getValue");
+                hostModulatorMappingMethod = hostModulator.getMethod("Grz");
+                hostMappingCountMethod = hostMapping.getMethod("kAn");
+                hostMappingItemsMethod = hostMapping.getMethod("jqb");
+                hostModulatorListMethod.setAccessible(true);
+                hostModulatorNameMethod.setAccessible(true);
+                hostModulatorNameValueMethod.setAccessible(true);
+                hostModulatorMappingMethod.setAccessible(true);
+                hostMappingCountMethod.setAccessible(true);
+                hostMappingItemsMethod.setAccessible(true);
+                requireReturnType(hostModulatorListMethod, List.class);
+                requireReturnType(hostModulatorNameMethod, hostName);
+                requireReturnType(hostModulatorNameValueMethod, Object.class);
+                requireReturnType(hostModulatorMappingMethod, hostMapping);
+                requireReturnType(hostMappingCountMethod, int.class);
+                requireReturnType(hostMappingItemsMethod, List.class);
+                hostModulatorsAvailable = true;
+            } catch (ReflectiveOperationException | LinkageError error) {
+                hostModulatorProblem = "unsupported host-modulator hierarchy: "
+                        + rootMessage(error);
+                hostModulatorsAvailable = false;
+            }
+            parameterBindings = new ParameterBinding[]{
+                    parameterBinding("lDA", double.class, "liL", "BKQ", "sQf", "MEp", false),
+                    parameterBinding("vhD", boolean.class, "liL", null, null, null, false),
+                    parameterBinding("wHf", int.class, "ReS", "BKQ", "zRF", "gMQ", false),
+                    parameterBinding("fLb", int.class, "zRF", "lnt", null, null, true)
+            };
+            Class<?> formatter = Class.forName("eE", false, loader);
+            Class<?> definition = Class.forName("JNI", false, loader);
+            Class<?> flags = Class.forName("ez", false, loader);
+            parseDisplayMethod = formatter.getMethod("Qrv", String.class, definition);
+            formatDisplayMethod = formatter.getMethod("Qrv", definition, double.class, EnumSet.class);
+            requireReturnType(parseDisplayMethod, double.class);
+            requireReturnType(formatDisplayMethod, String.class);
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            EnumSet<?> displayFlags = EnumSet.of(
+                    (Enum) flags.getField("kAn").get(null), (Enum) flags.getField("Qrv").get(null));
+            numberFormatFlags = displayFlags;
+            Class<?> nativeHost = Class.forName(
+                    "com.bitwig.flt.control_surface.proxy.BitwigStudioHost", false, loader);
+            deleteDeviceObjectsMethod = nativeHost.getDeclaredMethod(
+                    "doDeleteObjects", String.class, DeleteableObject[].class);
+            deleteDeviceObjectsMethod.setAccessible(true);
+            requireReturnType(deleteDeviceObjectsMethod, void.class);
+            Class<?> library = Class.forName("com.bitwig.flt.app.zwt", false, loader);
+            deviceLibraryMethod = library.getMethod("kua");
+            deviceFileMethod = library.getMethod("Qrv", UUID.class);
+            requireReturnType(deviceLibraryMethod, library);
+            requireReturnType(deviceFileMethod, File.class);
+            Class<?> insertionPoint = Class.forName("ARq", false, loader);
+            Class<?> fileHandle = Class.forName("com.bitwig.base.io.kJW", false, loader);
+            fileHandleConstructor = fileHandle.getConstructor(File.class);
+            insertDeviceFileMethod = insertionPoint.getDeclaredMethod("doInsertFile", fileHandle);
+            insertDeviceFileMethod.setAccessible(true);
+            requireReturnType(insertDeviceFileMethod, void.class);
+            deviceType = device;
+            moduleType = module;
+            graphType = graph;
+            runtimeProblem = null;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            runtimeProblem = "unsupported Bitwig " + version + " private layout: "
+                    + rootMessage(error);
+        }
+    }
+
+    private static ParameterBinding parameterBinding(
+            String modelName, Class<?> valueType, String getter, String definition,
+            String minimum, String maximum, boolean enumeration)
+            throws ReflectiveOperationException {
+        ClassLoader loader = GridGraphAccess.class.getClassLoader();
+        Class<?> model = Class.forName(modelName, false, loader);
+        Class<?> observer = Class.forName("DtT", false, loader);
+        Method setter = model.getMethod("kAn", int.class, valueType, observer);
+        requireReturnType(setter, void.class);
+        requireReturnType(model.getMethod(getter), valueType);
+        requireReturnType(model.getMethod("ax_"), String.class);
+        requireReturnType(model.getMethod("jYf"), String.class);
+        if (definition != null) {
+            Class<?> descriptor = model.getMethod(definition).getReturnType();
+            if (enumeration) {
+                requireReturnType(descriptor.getMethod("gMQ"), List.class);
+            } else {
+                requireReturnType(descriptor.getMethod(minimum), valueType);
+                requireReturnType(descriptor.getMethod(maximum), valueType);
+            }
+        }
+        return new ParameterBinding(
+                model, setter, valueType, getter, definition, minimum, maximum, enumeration);
+    }
+
+    private static void requireReturnType(Method method, Class<?> expected)
+            throws NoSuchMethodException {
+        if (method.getReturnType() != expected) {
+            throw new NoSuchMethodException(method + " must return " + expected.getName());
+        }
+    }
+
+    private static void requireSupportedRuntime() {
+        if (runtimeProblem != null) {
+            throw new IllegalStateException(runtimeProblem);
+        }
+    }
+
+    static <T> T readOnDocumentThread(Callable<T> action) {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        CountDownLatch completed = new CountDownLatch(1);
+        try {
+            onUiThread(() -> {
+                try {
+                    result.set(action.call());
+                } catch (Throwable error) {
+                    failure.set(error);
+                } finally {
+                    completed.countDown();
+                }
+            });
+            if (!completed.await(3, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Bitwig document read timed out");
+            }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted waiting for Bitwig document", error);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException(rootMessage(error), error);
+        }
+        if (failure.get() != null) {
+            throw new IllegalStateException(rootMessage(failure.get()), failure.get());
+        }
+        return result.get();
+    }
+
+    static void dispatch(Runnable action) {
+        try {
+            onUiThread(action);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException(rootMessage(error), error);
+        }
+    }
+
     private GridGraphAccess() {
     }
     private record ModulatorSpec(
@@ -35,7 +344,7 @@ final class GridGraphAccess {
             List<String> outputHints) {
     }
 
-    private record ModuleCatalogEntry(UUID packageId, String name) {
+    private record CatalogEntry(UUID packageId, String name) {
     }
 
     /**
@@ -143,26 +452,34 @@ final class GridGraphAccess {
         };
     }
 
-    private static List<ModuleCatalogEntry> moduleCatalogEntries()
+    private static List<CatalogEntry> moduleCatalogEntries()
             throws ReflectiveOperationException {
-        Class<?> catalogClass = Class.forName("com.bitwig.flt.packaging.core.ytr");
-        Method listMethod = catalogClass.getDeclaredMethod("FhI");
-        listMethod.setAccessible(true);
-        Object value = listMethod.invoke(null);
+        requireSupportedRuntime();
+        if (cachedCatalog != null) {
+            return cachedCatalog;
+        }
+        Object value = catalogMethod.invoke(null, (Object[]) null);
         if (!(value instanceof List<?> entries)) {
             throw new IllegalStateException("module catalog unavailable");
         }
-        List<ModuleCatalogEntry> modules = new ArrayList<>();
+        List<CatalogEntry> modules = new ArrayList<>();
+        List<CatalogEntry> devices = new ArrayList<>();
         for (Object entry : entries) {
-            Object kind = invokeNoArg(entry, "VRl");
-            if (!"MODULE".equals(String.valueOf(kind))) {
-                continue;
+            String kind = String.valueOf(invokeNoArg(entry, "Sze"));
+            List<CatalogEntry> destination = switch (kind) {
+                case "MODULE" -> modules;
+                case "DEVICE" -> devices;
+                default -> null;
+            };
+            if (destination != null) {
+                destination.add(new CatalogEntry(
+                        (UUID) invokeNoArg(entry, "Qrv"),
+                        String.valueOf(invokeNoArg(entry, "kAn"))));
             }
-            modules.add(new ModuleCatalogEntry(
-                    (UUID) invokeNoArg(entry, "FhI"),
-                    String.valueOf(invokeNoArg(entry, "gGl"))));
         }
-        return modules;
+        cachedCatalog = List.copyOf(modules);
+        cachedDevices = List.copyOf(devices);
+        return cachedCatalog;
     }
 
     static String modulatorCatalog(String query) {
@@ -170,7 +487,7 @@ final class GridGraphAccess {
             String needle = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
             StringBuilder json = new StringBuilder("{\"ok\":true,\"modulators\":[");
             int emitted = 0;
-            for (ModuleCatalogEntry entry : moduleCatalogEntries()) {
+            for (CatalogEntry entry : moduleCatalogEntries()) {
                 ModulatorSpec spec = modulatorSpec(entry.name());
                 if (spec == null
                         || (!needle.isEmpty()
@@ -246,9 +563,9 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object sourceModule = requireModule(graph, sourceModuleId);
-            Object descriptor = invokeNoArg(sourceModule, "EGC");
+            Object descriptor = invokeNoArg(sourceModule, "hMc");
             UUID packageId = UUID.fromString(
-                    String.valueOf(invokeNoArg(descriptor, "bD1")));
+                    String.valueOf(invokeNoArg(descriptor, "zRF")));
             if (!isModulatorModule(packageId)) {
                 throw new IllegalArgumentException(
                         "source module is not a supported Grid modulator: " + sourceModuleId);
@@ -275,9 +592,9 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object module = requireModule(graph, moduleId);
-            Object descriptor = invokeNoArg(module, "EGC");
+            Object descriptor = invokeNoArg(module, "hMc");
             UUID packageId = UUID.fromString(
-                    String.valueOf(invokeNoArg(descriptor, "bD1")));
+                    String.valueOf(invokeNoArg(descriptor, "zRF")));
             if (!isModulatorModule(packageId)) {
                 throw new IllegalArgumentException(
                         "module is not a supported Grid modulator: " + moduleId);
@@ -290,56 +607,60 @@ final class GridGraphAccess {
     }
 
 
-    static String probe(CursorDevice cursorDevice) {
-        StringBuilder json = new StringBuilder("{\"ok\":true");
+    static boolean graphAvailable(CursorDevice cursorDevice) {
+        if (runtimeProblem != null) {
+            return false;
+        }
         try {
-            Object target = invokeNoArg(cursorDevice, "getDeepestTarget");
-            if (target == null) {
-                return "{\"ok\":true,\"graph_available\":false,\"reason\":\"no selected document target\"}";
-            }
-            json.append(",\"target_class\":").append(string(target.getClass().getName()));
-            Object graph = findGraph(target);
-            json.append(",\"graph_class\":").append(graph == null
-                    ? "null" : string(graph.getClass().getName()));
-            if (graph != null) {
-                json.append(",\"modules\":").append(modules(graph));
-            }
-            json.append(",\"catalog\":").append(catalog(null));
-            File moduleResource = resolveModuleFile(
-                    UUID.fromString("ca05aebd-ecaf-4d57-b0f6-c04ce81674c4"));
-            json.append(",\"module_resource\":").append(moduleResource == null
-                    ? "null" : string(moduleResource.getAbsolutePath()));
-            return json.append('}').toString();
-        } catch (Throwable error) {
-            return "{\"ok\":true,\"graph_available\":false,\"error\":"
-                    + string(rootMessage(error)) + "}";
+            return readOnDocumentThread(() -> {
+                Object target = invokeNoArg(cursorDevice, "getDeepestTarget");
+                return target != null && findGraph(target) != null;
+            });
+        } catch (RuntimeException error) {
+            // Public remote controls remain readable; capabilities carries the native failure.
+            return false;
         }
     }
+
     static String capabilities(CursorDevice cursorDevice) {
         try {
-            Object target = selectedTarget(cursorDevice);
-            Object graph = findGraph(target);
-            boolean graphAvailable = graph != null;
-            boolean insertionAvailable = graphAvailable
-                    && findInsertMethod(graph.getClass()) != null
-                    && resolveModuleFile(UUID.fromString(
-                            "ca05aebd-ecaf-4d57-b0f6-c04ce81674c4")) != null;
-            return "{\"ok\":true,\"protocol\":3,\"private_api\":true"
-                    + ",\"graph_available\":" + graphAvailable
-                    + ",\"graph_class\":" + (graph == null
-                            ? "null" : string(graph.getClass().getName()))
-                    + ",\"graph_inspection\":" + graphAvailable
-                    + ",\"host_modulators\":" + graphAvailable
-                    + ",\"module_catalog\":" + insertionAvailable
-                    + ",\"module_insertion\":" + insertionAvailable
-                    + ",\"port_connections\":" + graphAvailable
-                    + ",\"native_undo\":true}";
+            return readOnDocumentThread(() -> {
+                boolean catalogAvailable = !moduleCatalogEntries().isEmpty();
+                Object target = invokeNoArg(cursorDevice, "getDeepestTarget");
+                Object graph = target == null ? null : findGraph(target);
+                boolean graphAvailable = graph != null;
+                boolean insertionAvailable = graphAvailable
+                        && resolveModuleFile(REFERENCE_MODULE) != null;
+                String hostModulatorDetails = hostModulatorsAvailable
+                        ? "" : ",\"host_modulators_reason\":" + string(hostModulatorProblem);
+                return "{\"ok\":true,\"protocol\":4,\"private_api\":true"
+                        + ",\"runtime_version\":" + string(runtimeVersion)
+                        + ",\"runtime_supported\":true"
+                        + ",\"graph_available\":" + graphAvailable
+                        + ",\"graph_class\":" + (graph == null
+                                ? "null" : string(graph.getClass().getName()))
+                        + ",\"graph_inspection\":" + graphAvailable
+                        + ",\"revision_guards\":" + graphAvailable
+                        + ",\"host_modulators\":" + hostModulatorsAvailable
+                        + hostModulatorDetails
+                        + ",\"module_catalog\":" + catalogAvailable
+                        + ",\"module_insertion\":" + insertionAvailable
+                        + ",\"module_parameters\":" + graphAvailable
+                        + ",\"display_value_resolution\":" + graphAvailable
+                        + ",\"port_connections\":" + graphAvailable
+                        + ",\"native_undo\":true}";
+            });
         } catch (Throwable error) {
-            return "{\"ok\":true,\"protocol\":3,\"private_api\":true"
+            return "{\"ok\":true,\"protocol\":4,\"private_api\":true"
+                    + ",\"runtime_version\":" + string(runtimeVersion)
+                    + ",\"runtime_supported\":" + (runtimeProblem == null)
                     + ",\"graph_available\":false,\"graph_inspection\":false"
-                    + ",\"host_modulators\":false,\"module_catalog\":false"
-                    + ",\"module_insertion\":false,\"port_connections\":false"
-                    + ",\"native_undo\":true"
+                    + ",\"revision_guards\":false"
+                    + ",\"host_modulators\":" + (runtimeProblem == null && hostModulatorsAvailable)
+                    + ",\"module_catalog\":false"
+                    + ",\"module_insertion\":false,\"module_parameters\":false"
+                    + ",\"display_value_resolution\":false"
+                    + ",\"port_connections\":false,\"native_undo\":true"
                     + ",\"reason\":" + string(rootMessage(error)) + "}";
         }
     }
@@ -347,12 +668,47 @@ final class GridGraphAccess {
     static String snapshot(CursorDevice cursorDevice) {
         try {
             Object graph = selectedGraph(cursorDevice);
-            return "{\"ok\":true,\"graph_class\":"
-                    + string(graph.getClass().getName())
-                    + ",\"modules\":" + modules(graph) + "}";
+            String id = graphIdentity(graph);
+            String state = modules(graph);
+            return "{\"ok\":true,\"graph_id\":" + string(id)
+                    + ",\"revision\":" + string(digest(id, state))
+                    + ",\"graph_class\":" + string(graph.getClass().getName())
+                    + ",\"modules\":" + state + "}";
         } catch (Throwable error) {
             throw new IllegalStateException(rootMessage(error), error);
         }
+    }
+
+    static void requireRevision(CursorDevice cursorDevice, String expected)
+            throws ReflectiveOperationException {
+        boolean valid = expected != null && expected.length() == 64;
+        for (int i = 0; valid && i < 64; i++) {
+            char digit = expected.charAt(i);
+            valid = (digit >= '0' && digit <= '9') || (digit >= 'a' && digit <= 'f');
+        }
+        if (!valid) {
+            throw new IllegalArgumentException("expected_revision must be a 64-hex graph revision");
+        }
+        Object graph = selectedGraph(cursorDevice);
+        if (!expected.equals(digest(graphIdentity(graph), modules(graph)))) {
+            throw new IllegalStateException("Grid graph changed; re-read and review before mutation");
+        }
+    }
+
+    private static String graphIdentity(Object graph) {
+        if (observedGraph.get() != graph) {
+            observedGraph = new WeakReference<>(graph);
+            observedGraphId = UUID.randomUUID().toString();
+        }
+        return observedGraphId;
+    }
+
+    private static String digest(String identity, String state) {
+        MessageDigest digest = DIGEST.get();
+        digest.reset();
+        digest.update(identity.getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) 0);
+        return HEX.formatHex(digest.digest(state.getBytes(StandardCharsets.UTF_8)));
     }
     static void clear(CursorDevice cursorDevice, Consumer<String> completion) {
         try {
@@ -360,11 +716,12 @@ final class GridGraphAccess {
             List<?> modules = moduleObjects(graph);
             onUiThread(() -> {
                 try {
-                    int removed = 0;
-                    for (int index = modules.size() - 1; index >= 0; index--) {
-                        invokeNoArg(modules.get(index), "TJs");
-                        removed++;
+                    clearMethod.invoke(graph, modules);
+                    int remaining = moduleObjects(graph).size();
+                    if (remaining != 0) {
+                        throw new IllegalStateException("Bitwig did not clear the Grid graph");
                     }
+                    int removed = modules.size() - remaining;
                     completion.accept("{\"ok\":true,\"operation\":\"clear\""
                             + ",\"removed\":" + removed
                             + ",\"state\":" + modules(graph) + "}");
@@ -380,82 +737,181 @@ final class GridGraphAccess {
     }
 
     static String hostModulators(CursorDevice cursorDevice) {
+        if (runtimeProblem != null) {
+            return "{\"ok\":false,\"unsupported\":true,\"capabilities\":[],\"sources\":[]"
+                    + ",\"error\":" + string(runtimeProblem) + "}";
+        }
+        if (!hostModulatorsAvailable) {
+            return "{\"ok\":false,\"unsupported\":true,\"capabilities\":[],\"sources\":[]"
+                    + ",\"error\":" + string(hostModulatorProblem) + "}";
+        }
         try {
-            StringBuilder json = new StringBuilder(
-                    "{\"ok\":true,\"capabilities\":[\"name\",\"mapped\",\"mapping\"],\"sources\":[");
-            int emitted = 0;
-            int emptySources = 0;
-            for (int index = 0; index < 64; index++) {
-                try {
-                    ModulationSource source = cursorDevice.getModulationSource(index);
-                    if (source == null) {
-                        continue;
-                    }
-                    source.name().markInterested();
-                    source.isMapped().markInterested();
-                    source.isMapping().markInterested();
-                    String name = source.name().get();
-                    if (name == null || name.isBlank()) {
-                        emptySources++;
-                        if (index >= 8 && emptySources >= 8) {
-                            break;
-                        }
-                        continue;
-                    }
-                    emptySources = 0;
-                    if (emitted++ > 0) {
-                        json.append(',');
-                    }
-                    json.append("{\"source_index\":").append(index)
-                            .append(",\"name\":").append(string(name))
-                            .append(",\"mapped\":").append(source.isMapped().get())
-                            .append(",\"mapping\":").append(source.isMapping().get())
-                            .append('}');
-                } catch (Throwable ignored) {
-                    if (index >= 8) {
-                        break;
-                    }
+            return readOnDocumentThread(() -> {
+                Object target = invokeNoArg(cursorDevice, "getDeepestTarget");
+                if (target == null) {
+                    throw new IllegalStateException("no selected native device");
                 }
-            }
-            return json.append("]}").toString();
+                if (!deviceType.isInstance(target)) {
+                    throw new IllegalStateException(
+                            "selected target is not a native Bitwig device: "
+                                    + target.getClass().getName());
+                }
+                return hostModulatorState(target);
+            });
         } catch (Throwable error) {
-            return "{\"ok\":false,\"error\":" + string(rootMessage(error)) + "}";
+            return "{\"ok\":false,\"unsupported\":true,\"capabilities\":[],\"sources\":[]"
+                    + ",\"error\":" + string(rootMessage(error)) + "}";
         }
     }
 
-
-    static String catalog(String query) {
-        try {
-            Class<?> catalogClass = Class.forName("com.bitwig.flt.packaging.core.ytr");
-            Method listMethod = catalogClass.getDeclaredMethod("FhI");
-            listMethod.setAccessible(true);
-            Object value = listMethod.invoke(null);
-            if (!(value instanceof List<?> entries)) {
-                return "{\"ok\":false,\"error\":\"module catalog unavailable\"}";
-            }
-            String needle = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
-            StringBuilder json = new StringBuilder("{\"ok\":true,\"modules\":[");
-            int emitted = 0;
-            for (Object entry : entries) {
-                Object kind = invokeNoArg(entry, "VRl");
-                String name = String.valueOf(invokeNoArg(entry, "gGl"));
-                UUID id = (UUID) invokeNoArg(entry, "FhI");
-                if (!"MODULE".equals(String.valueOf(kind))
-                        || (!needle.isEmpty()
-                        && !name.toLowerCase(Locale.ROOT).contains(needle)
-                        && !id.toString().contains(needle))) {
-                    continue;
-                }
-                if (emitted++ > 0) {
-                    json.append(',');
-                }
-                json.append("{\"package_id\":").append(string(id))
-                        .append(",\"name\":").append(string(name)).append('}');
-            }
-            return json.append("],\"count\":").append(emitted).append('}').toString();
-        } catch (Throwable error) {
-            return "{\"ok\":false,\"error\":" + string(rootMessage(error)) + "}";
+    private static String hostModulatorState(Object target)
+            throws ReflectiveOperationException {
+        Object value = hostModulatorListMethod.invoke(target);
+        if (!(value instanceof List<?> sources)) {
+            throw new IllegalStateException("Bitwig host-modulator list unavailable");
         }
+        List<String> encodedSources = new ArrayList<>(sources.size());
+        boolean namesObserved = true;
+        for (int index = 0; index < sources.size(); index++) {
+            Object source = sources.get(index);
+            if (source == null) {
+                throw new IllegalStateException(
+                        "Bitwig host-modulator list contains a null source at " + index);
+            }
+            StringBuilder encoded = new StringBuilder("{\"source_index\":").append(index);
+            Object label = hostModulatorNameMethod.invoke(source);
+            Object nameValue = label == null ? null : hostModulatorNameValueMethod.invoke(label);
+            if (nameValue == null) {
+                namesObserved = false;
+            } else {
+                encoded.append(",\"name\":").append(string(nameValue));
+            }
+            Object mapping = hostModulatorMappingMethod.invoke(source);
+            if (mapping == null) {
+                throw new IllegalStateException(
+                        "Bitwig host-modulator mapping list unavailable at " + index);
+            }
+            int mappingCount = ((Number) hostMappingCountMethod.invoke(mapping)).intValue();
+            if (mappingCount < 0) {
+                throw new IllegalStateException(
+                        "Bitwig host-modulator mapping count is negative at " + index);
+            }
+            Object mappingItems = hostMappingItemsMethod.invoke(mapping);
+            if (!(mappingItems instanceof List<?> items)) {
+                throw new IllegalStateException(
+                        "Bitwig host-modulator mapping items unavailable at " + index);
+            }
+            encoded.append(",\"mapped\":").append(mappingCount > 0)
+                    .append(",\"mapping\":[");
+            for (int mappingIndex = 0; mappingIndex < items.size(); mappingIndex++) {
+                if (mappingIndex > 0) {
+                    encoded.append(',');
+                }
+                encoded.append(string(items.get(mappingIndex)));
+            }
+            encoded.append("]}");
+            encodedSources.add(encoded.toString());
+        }
+        StringBuilder json = new StringBuilder("{\"ok\":true,\"capabilities\":[");
+        if (namesObserved) {
+            json.append(string("name")).append(',');
+        }
+        json.append(string("mapped")).append(',');
+        json.append(string("mapping"));
+        json.append("],\"sources\":[");
+        for (int index = 0; index < encodedSources.size(); index++) {
+            if (index > 0) {
+                json.append(',');
+            }
+            json.append(encodedSources.get(index));
+        }
+        return json.append("]}").toString();
+    }
+
+
+    static String catalog(String query) throws ReflectiveOperationException {
+        return catalog(query, moduleCatalogEntries(), "modules");
+    }
+
+    static String deviceCatalog(String query) throws ReflectiveOperationException {
+        moduleCatalogEntries();
+        return catalog(query, cachedDevices, "devices");
+    }
+
+    static boolean isDevicePackage(UUID packageId) throws ReflectiveOperationException {
+        moduleCatalogEntries();
+        for (CatalogEntry entry : cachedDevices) {
+            if (packageId.equals(entry.packageId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void requireDeviceSelection(
+            Object rootProxy, Object expectedRoot, Object trackProxy, Object expectedTrack,
+            CursorDevice cursorDevice, Object expectedDevice) throws ReflectiveOperationException {
+        requireSupportedRuntime();
+        if (expectedRoot == null || expectedTrack == null
+                || invokeNoArg(rootProxy, "getDeepestTarget") != expectedRoot
+                || invokeNoArg(trackProxy, "getDeepestTarget") != expectedTrack
+                || invokeNoArg(cursorDevice, "getDeepestTarget") != expectedDevice) {
+            throw new IllegalStateException("native project, track or device selection changed");
+        }
+    }
+
+    static void removeDevice(
+            Object rootProxy, Object expectedRoot, Object trackProxy, Object expectedTrack,
+            CursorDevice cursorDevice, Object expectedDevice) throws ReflectiveOperationException {
+        requireDeviceSelection(
+                rootProxy, expectedRoot, trackProxy, expectedTrack, cursorDevice, expectedDevice);
+        if (expectedDevice == null) {
+            throw new IllegalStateException("no native selected device to remove");
+        }
+        Object proxy = invokeNoArg(cursorDevice, "getDeepestProxy");
+        Object nativeHost = invokeNoArg(proxy, "getHost");
+        // The public delete queues a later proxy lookup. This document-thread
+        // hook binds the checked target and completes its native undo operation.
+        deleteDeviceObjectsMethod.invoke(nativeHost, "Delete Device From Grid Bridge",
+                new DeleteableObject[]{(DeleteableObject) proxy});
+    }
+
+    static void insertDevice(
+            Object rootProxy, Object expectedRoot, Object trackProxy, Object expectedTrack,
+            CursorDevice cursorDevice, Object expectedDevice, InsertionPoint insertionPoint,
+            UUID packageId) throws ReflectiveOperationException {
+        requireDeviceSelection(
+                rootProxy, expectedRoot, trackProxy, expectedTrack, cursorDevice, expectedDevice);
+        if (!isDevicePackage(packageId)) {
+            throw new IllegalArgumentException("unknown factory device package");
+        }
+        File file = (File) deviceFileMethod.invoke(deviceLibraryMethod.invoke(null), packageId);
+        if (file == null || !file.isFile()) {
+            throw new IllegalStateException("factory device resource is unavailable");
+        }
+        // Capture the insertion point on the same document callback as the guard,
+        // rather than resolving a possibly changed cursor in a later public queue.
+        insertDeviceFileMethod.invoke(insertionPoint, fileHandleConstructor.newInstance(file));
+    }
+
+    private static String catalog(String query, List<CatalogEntry> entries, String field) {
+        String needle = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        StringBuilder json = new StringBuilder("{\"ok\":true,\"")
+                .append(field).append("\":[");
+        int emitted = 0;
+        for (CatalogEntry entry : entries) {
+            if (!needle.isEmpty()
+                    && !entry.name().toLowerCase(Locale.ROOT).contains(needle)
+                    && !entry.packageId().toString().contains(needle)) {
+                continue;
+            }
+            if (emitted++ > 0) {
+                json.append(',');
+            }
+            json.append("{\"package_id\":").append(string(entry.packageId()))
+                    .append(",\"name\":").append(string(entry.name())).append('}');
+        }
+        return json.append("],\"count\":").append(emitted).append('}').toString();
     }
 
     static void insert(
@@ -483,11 +939,8 @@ final class GridGraphAccess {
             if (moduleFile == null) {
                 throw new IllegalStateException("Grid module resource is unavailable: " + moduleId);
             }
-            Method insert = findInsertMethod(graph.getClass());
-            if (insert == null) {
-                throw new IllegalStateException("Bitwig Grid insertion API is unsupported by this build");
-            }
-            Set<String> before = moduleIds(graph);
+            Method insert = insertMethod;
+            Set<UUID> before = moduleIdentities(graph);
             Class<?> callbackType = insert.getParameterTypes()[3];
             AtomicBoolean completed = new AtomicBoolean();
             Object callback = Proxy.newProxyInstance(
@@ -511,11 +964,19 @@ final class GridGraphAccess {
                                         + string(argument) + "}");
                             }
                         } else if (completed.compareAndSet(false, true)) {
-                            String insertedId = firstNewModuleId(graph, before);
-                            completion.accept("{\"ok\":true,\"operation\":\"insert\""
-                                    + ",\"package_id\":" + string(moduleId)
-                                    + ",\"instance_id\":" + string(insertedId)
-                                    + ",\"state\":" + (includeState ? modules(graph) : "{}") + "}");
+                            try {
+                                String insertedId = firstNewModuleId(graph, before);
+                                if (insertedId == null) {
+                                    throw new IllegalStateException("Bitwig did not insert a Grid module");
+                                }
+                                completion.accept("{\"ok\":true,\"operation\":\"insert\""
+                                        + ",\"package_id\":" + string(moduleId)
+                                        + ",\"instance_id\":" + string(insertedId)
+                                        + ",\"state\":" + (includeState ? modules(graph) : "{}") + "}");
+                            } catch (Throwable error) {
+                                completion.accept("{\"ok\":false,\"error\":"
+                                        + string(rootMessage(error)) + "}");
+                            }
                         }
                         return null;
                     });
@@ -544,14 +1005,17 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object module = requireModule(graph, instanceId);
-            Method setter = findPositionSetter(module.getClass());
-            if (setter == null) {
-                throw new IllegalStateException("Bitwig Grid module position API is unavailable");
-            }
-            setter.setAccessible(true);
+            int dx = Math.subtractExact(x, ((Number) invokeNoArg(module, "xtC")).intValue());
+            int dy = Math.subtractExact(y, ((Number) invokeNoArg(module, "zRF")).intValue());
             onUiThread(() -> {
                 try {
-                    setter.invoke(module, x, y);
+                    if (dx != 0 || dy != 0) {
+                        moveMethod.invoke(graph, module, List.of(module), dx, dy, null);
+                    }
+                    if (((Number) invokeNoArg(module, "xtC")).intValue() != x
+                            || ((Number) invokeNoArg(module, "zRF")).intValue() != y) {
+                        throw new IllegalStateException("Bitwig did not move the Grid module");
+                    }
                     completion.accept("{\"ok\":true,\"operation\":\"move\""
                             + ",\"instance_id\":" + string(instanceId)
                             + ",\"x\":" + x + ",\"y\":" + y
@@ -596,8 +1060,8 @@ final class GridGraphAccess {
             Object graph = selectedGraph(cursorDevice);
             Object sourceModule = requireModule(graph, sourceModuleId);
             Object targetModule = requireModule(graph, targetModuleId);
-            Object sourcePort = requirePort(sourceModule, "kfJ", sourcePortIndex, "output");
-            Object targetPort = requirePort(targetModule, "gwb", targetPortIndex, "input");
+            Object sourcePort = requirePort(sourceModule, "ENU", sourcePortIndex, "output");
+            Object targetPort = requirePort(targetModule, "psx", targetPortIndex, "input");
             onUiThread(() -> {
                 try {
                     setInputSource(targetPort, sourcePort);
@@ -621,7 +1085,7 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object targetModule = requireModule(graph, targetModuleId);
-            Object targetPort = requirePort(targetModule, "gwb", targetPortIndex, "input");
+            Object targetPort = requirePort(targetModule, "psx", targetPortIndex, "input");
             onUiThread(() -> {
                 try {
                     setInputSource(targetPort, null);
@@ -636,6 +1100,57 @@ final class GridGraphAccess {
             completion.accept("{\"ok\":false,\"error\":" + string(rootMessage(error)) + "}");
         }
     }
+    static String resolveParameter(
+            CursorDevice cursorDevice, String revision, String moduleId,
+            String parameterId, String text) throws ReflectiveOperationException {
+        if (text == null || text.isBlank() || text.length() > 256) {
+            throw new IllegalArgumentException("display_value must contain 1..256 characters");
+        }
+        text = text.strip();
+        requireRevision(cursorDevice, revision);
+        Object graph = selectedGraph(cursorDevice);
+        Object module = requireModule(graph, moduleId);
+        Object parameter = requireParameter(module, parameterId);
+        ParameterBinding binding = findParameterBinding(parameter);
+        Object value;
+        String display;
+        if (binding.enumeration()) {
+            Object found = null;
+            for (Object option : discreteOptions(parameter, binding)) {
+                if (text.equals(invokeNoArg(option, "WFU"))) {
+                    if (found != null) {
+                        throw new IllegalArgumentException("native enum label is ambiguous");
+                    }
+                    found = option;
+                }
+            }
+            if (found == null) {
+                throw new IllegalArgumentException("display_value must match an exact native enum label");
+            }
+            value = ((Number) invokeNoArg(found, "Qrv")).doubleValue();
+            display = text;
+        } else if (binding.valueType() == double.class) {
+            // Bitwig silently ignores unknown suffixes; reject them before native parsing.
+            if (!DISPLAY_NUMBER.matcher(text).matches()) {
+                throw new IllegalArgumentException("unsupported numeric display notation or unit");
+            }
+            Object definition = invokeNoArg(parameter, binding.definition());
+            value = parseDisplayMethod.invoke(null, text, definition);
+            display = (String) formatDisplayMethod.invoke(
+                    null, definition, value, numberFormatFlags);
+        } else {
+            value = parseParameterValue(text);
+            display = text;
+        }
+        value = validateParameterValue(parameter, binding, value);
+        return "{\"ok\":true,\"mutates\":false,\"revision\":" + string(revision)
+                + ",\"module_id\":" + string(moduleId)
+                + ",\"native_id\":" + string(invokeNoArg(module, "ftm"))
+                + ",\"parameter_id\":" + string(parameterId)
+                + ",\"type\":" + string(parameterType(binding))
+                + ",\"value\":" + value + ",\"display\":" + string(display) + "}";
+    }
+
     static void setParameter(
             CursorDevice cursorDevice,
             String moduleId,
@@ -677,6 +1192,7 @@ final class GridGraphAccess {
 
     private static Object selectedTarget(CursorDevice cursorDevice)
             throws ReflectiveOperationException {
+        requireSupportedRuntime();
         Object target = invokeNoArg(cursorDevice, "getDeepestTarget");
         if (target == null) {
             throw new IllegalStateException("no selected document target");
@@ -693,98 +1209,49 @@ final class GridGraphAccess {
         return graph;
     }
 
-    private static Object findGraph(Object target) {
-        for (Method method : methods(target.getClass())) {
-            if (method.getParameterCount() != 0 || method.getReturnType().isPrimitive()) {
-                continue;
-            }
-            Class<?> type = method.getReturnType();
-            if (!type.getName().startsWith("com.bitwig.flt.document.core.master.device.")) {
-                continue;
-            }
-            if (!hasMethod(type, "bZ_", 0) || !hasMethod(type, "FhI", 2)) {
-                continue;
-            }
-            try {
-                method.setAccessible(true);
-                Object value = method.invoke(target);
-                if (value != null) {
-                    return value;
-                }
-            } catch (Throwable ignored) {
-                // Try the next structurally matching target accessor.
-            }
+    private static Object findGraph(Object target) throws ReflectiveOperationException {
+        if (!deviceType.isInstance(target)) {
+            return null;
         }
-        return null;
+        Object graph = graphAccessor.invoke(target);
+        if (graph != null && !graphType.isInstance(graph)) {
+            throw new IllegalStateException("Bitwig returned an unsupported Grid graph");
+        }
+        return graph;
     }
 
 
-    private static Method findInsertMethod(Class<?> graphType) {
-        for (Method method : methods(graphType)) {
-            Class<?>[] parameters = method.getParameterTypes();
-            if (method.getName().equals("FhI")
-                    && parameters.length == 4
-                    && parameters[0] == String.class
-                    && parameters[1] == int.class
-                    && parameters[2] == int.class
-                    && parameters[3].getName().equals("com.bitwig.base.async.uFl")) {
-                return method;
-            }
-        }
-        return null;
-    }
 
-    private static Method findPositionSetter(Class<?> moduleType) {
-        for (Method method : methods(moduleType)) {
-            Class<?>[] parameters = method.getParameterTypes();
-            if (method.getName().equals("FhI")
-                    && parameters.length == 2
-                    && parameters[0] == int.class
-                    && parameters[1] == int.class) {
-                return method;
-            }
-        }
-        return null;
-    }
 
     private static boolean isGridModule(UUID moduleId) throws ReflectiveOperationException {
-        Class<?> catalogClass = Class.forName("com.bitwig.flt.packaging.core.ytr");
-        Method listMethod = catalogClass.getDeclaredMethod("FhI");
-        listMethod.setAccessible(true);
-        Object value = listMethod.invoke(null);
-        if (!(value instanceof List<?> entries)) {
-            return false;
-        }
-        for (Object entry : entries) {
-            if (moduleId.equals(invokeNoArg(entry, "FhI"))
-                    && "MODULE".equals(String.valueOf(invokeNoArg(entry, "VRl")))) {
+        for (CatalogEntry entry : moduleCatalogEntries()) {
+            if (moduleId.equals(entry.packageId())) {
                 return true;
             }
         }
         return false;
     }
 
-    private static Set<String> moduleIds(Object graph) throws ReflectiveOperationException {
-        Set<String> ids = new HashSet<>();
+    private static Set<UUID> moduleIdentities(Object graph) throws ReflectiveOperationException {
+        Set<UUID> ids = new HashSet<>();
         for (Object module : moduleObjects(graph)) {
-            ids.add(String.valueOf(invokeNoArg(module, "cD_")));
+            ids.add((UUID) invokeNoArg(module, "ftm"));
         }
         return ids;
     }
 
-    private static String firstNewModuleId(Object graph, Set<String> before)
+    private static String firstNewModuleId(Object graph, Set<UUID> before)
             throws ReflectiveOperationException {
         for (Object module : moduleObjects(graph)) {
-            String id = String.valueOf(invokeNoArg(module, "cD_"));
-            if (!before.contains(id)) {
-                return id;
+            if (!before.contains((UUID) invokeNoArg(module, "ftm"))) {
+                return String.valueOf(invokeNoArg(module, "ax_"));
             }
         }
         return null;
     }
 
     private static List<?> moduleObjects(Object graph) throws ReflectiveOperationException {
-        Object value = invokeNoArg(graph, "bZ_");
+        Object value = invokeNoArg(graph, "cg_");
         if (!(value instanceof Stream<?> stream)) {
             throw new IllegalStateException("Grid module stream unavailable");
         }
@@ -794,7 +1261,7 @@ final class GridGraphAccess {
     private static Object requireModule(Object graph, String instanceId)
             throws ReflectiveOperationException {
         for (Object module : moduleObjects(graph)) {
-            if (instanceId.equals(String.valueOf(invokeNoArg(module, "cD_")))) {
+            if (instanceId.equals(String.valueOf(invokeNoArg(module, "ax_")))) {
                 return module;
             }
         }
@@ -803,25 +1270,15 @@ final class GridGraphAccess {
 
     private static Object requireParameter(Object module, String parameterId)
             throws ReflectiveOperationException {
-        Object value = invokeNoArg(module, "Ljv");
-        if (!(value instanceof Stream<?> stream)) {
-            throw new IllegalStateException("Grid parameter stream unavailable");
-        }
-        for (Object parameter : stream.toList()) {
-            String id;
-            String path;
-            try {
-                id = String.valueOf(invokeNoArg(parameter, "cD_"));
-                path = String.valueOf(invokeNoArg(parameter, "gTB"));
-            } catch (Throwable ignored) {
-                continue;
+        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, "nQH")) {
+            for (Iterator<?> it = stream.iterator(); it.hasNext();) {
+                Object parameter = it.next();
+                if (findParameterBinding(parameter) != null
+                        && parameterId.equals(invokeNoArg(parameter, "ax_"))
+                        && !String.valueOf(invokeNoArg(parameter, "jYf")).isEmpty()) {
+                    return parameter;
+                }
             }
-            if (!parameterId.equals(id)
-                    || path.isEmpty()
-                    || findParameterSetter(parameter) == null) {
-                continue;
-            }
-            return parameter;
         }
         throw new IllegalArgumentException(
                 "Grid parameter does not exist or is read-only: " + parameterId);
@@ -843,103 +1300,79 @@ final class GridGraphAccess {
 
     private static void setParameterValue(Object parameter, Object value)
             throws ReflectiveOperationException {
-        Method setter = findParameterSetter(parameter);
-        if (setter == null) {
+        ParameterBinding binding = findParameterBinding(parameter);
+        if (binding == null) {
             throw new NoSuchMethodException("Grid parameter setter is unavailable");
         }
-        String parameterId = String.valueOf(invokeNoArg(parameter, "cD_"));
-        if ("TIMEBASE".equals(parameterId)) {
-            throw new IllegalArgumentException(
-                    "Grid TIMEBASE mutation is disabled because Bitwig 6.0.11 crashes "
-                            + "when it is changed through the private Grid API");
-        }
-        Class<?> type = setter.getParameterTypes()[0];
-        if (type == boolean.class) {
+        value = validateParameterValue(parameter, binding, value);
+        // Native operation: updates persistent state, observers and undo together.
+        // Single-argument setters only change transient staging fields.
+        binding.setter().invoke(parameter, 0, value, null);
+    }
+
+    private static Object validateParameterValue(
+            Object parameter, ParameterBinding binding, Object value)
+            throws ReflectiveOperationException {
+        if (binding.valueType() == boolean.class) {
             if (!(value instanceof Boolean)) {
                 throw new IllegalArgumentException("Grid parameter requires a boolean value");
             }
-        } else if (type == double.class) {
+        } else {
             if (!(value instanceof Double number)) {
                 throw new IllegalArgumentException("Grid parameter requires a numeric value");
             }
-            validateParameterRange(parameter, type, number);
-        } else if (type == int.class) {
-            if (!(value instanceof Double number) || Math.rint(number) != number) {
-                throw new IllegalArgumentException(
-                        "Grid integer parameter requires a whole-number value");
+            if (binding.valueType() == int.class) {
+                if (Math.rint(number) != number
+                        || number < Integer.MIN_VALUE || number > Integer.MAX_VALUE) {
+                    throw new IllegalArgumentException("Grid parameter requires a 32-bit whole number");
+                }
+                value = number.intValue();
             }
-            validateParameterRange(parameter, type, number);
-            value = number.intValue();
+            validateParameterRange(parameter, binding, number);
         }
-        setter.setAccessible(true);
-        setter.invoke(parameter, value);
+        return value;
     }
     private static void validateParameterRange(
-            Object parameter,
-            Class<?> type,
-            double value) throws ReflectiveOperationException {
-        Object definition = invokeNoArg(parameter, "cpx");
-        if (definition == null) {
-            if (type == int.class && isDiscreteOptionValue(parameter, value)) {
-                return;
-            }
-            throw new IllegalStateException("Grid parameter range is unavailable");
-        }
-        String minimumMethod = type == int.class ? "vwE" : "JsS";
-        String maximumMethod = type == int.class ? "yYp" : "jYd";
-        Object minimum = invokeNoArg(definition, minimumMethod);
-        Object maximum = invokeNoArg(definition, maximumMethod);
-        if (!(minimum instanceof Number min) || !(maximum instanceof Number max)) {
-            if (type == int.class && isDiscreteOptionValue(parameter, value)) {
-                return;
-            }
-            throw new IllegalStateException("Grid parameter range is unavailable");
-        }
-        double minValue = min.doubleValue();
-        double maxValue = max.doubleValue();
-        if (!Double.isFinite(minValue)
-                || !Double.isFinite(maxValue)
-                || value < minValue
-                || value > maxValue) {
-            throw new IllegalArgumentException(
-                    "Grid parameter must be between " + minValue + " and " + maxValue);
-        }
-    }
-
-    private static boolean isDiscreteOptionValue(Object parameter, double value)
+            Object parameter, ParameterBinding binding, double value)
             throws ReflectiveOperationException {
-        if (!Double.isFinite(value) || Math.rint(value) != value) {
-            return false;
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Grid numeric parameter must be finite");
         }
-        Object scale = invokeNoArg(parameter, "lwe");
-        Object values = invokeNoArg(scale, "Ehl");
-        return values instanceof String[] labels
-                && labels.length > 0
-                && value >= 0
-                && value < labels.length;
+        if (binding.enumeration()) {
+            for (Object option : discreteOptions(parameter, binding)) {
+                if (((Number) invokeNoArg(option, "Qrv")).intValue() == value) {
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("Grid parameter value is not a native enum option");
+        }
+        Object definition = invokeNoArg(parameter, binding.definition());
+        double minimum = ((Number) invokeNoArg(definition, binding.minimum())).doubleValue();
+        double maximum = ((Number) invokeNoArg(definition, binding.maximum())).doubleValue();
+        if (!Double.isFinite(minimum) || !Double.isFinite(maximum)
+                || value < minimum || value > maximum) {
+            throw new IllegalArgumentException(
+                    "Grid parameter must be between " + minimum + " and " + maximum);
+        }
     }
 
-    private static Method findParameterSetter(Object parameter) {
-        for (Method method : methods(parameter.getClass())) {
-            Class<?>[] types = method.getParameterTypes();
-            if (types.length != 1) {
-                continue;
-            }
-            if (method.getName().equals("Swu") && types[0] == double.class) {
-                return method;
-            }
-            if (method.getName().equals("FhI") && types[0] == boolean.class) {
-                return method;
-            }
-            if (method.getName().equals("yYp") && types[0] == int.class) {
-                return method;
+    private static List<?> discreteOptions(Object parameter, ParameterBinding binding)
+            throws ReflectiveOperationException {
+        Object definition = invokeNoArg(parameter, binding.definition());
+        return (List<?>) invokeNoArg(definition, "gMQ");
+    }
+
+    private static ParameterBinding findParameterBinding(Object parameter) {
+        for (ParameterBinding binding : parameterBindings) {
+            if (binding.model().isInstance(parameter)) {
+                return binding;
             }
         }
         return null;
     }
 
-    private static String parameterType(Method setter) {
-        return switch (setter.getParameterTypes()[0].getName()) {
+    private static String parameterType(ParameterBinding binding) {
+        return switch (binding.valueType().getName()) {
             case "boolean" -> "boolean";
             case "int" -> "integer";
             default -> "float";
@@ -968,34 +1401,15 @@ final class GridGraphAccess {
 
     private static void setInputSource(Object input, Object output)
             throws ReflectiveOperationException {
-        for (Method method : methods(input.getClass())) {
-            Class<?>[] parameters = method.getParameterTypes();
-            if (!method.getName().equals("gGl")
-                    || parameters.length != 1
-                    || (!parameters[0].getName().equals(
-                            "com.bitwig.flt.document.core.master.device.NMK"))
-                    || (output != null && !parameters[0].isAssignableFrom(output.getClass()))) {
-                continue;
-            }
-            method.setAccessible(true);
-            method.invoke(input, output);
-            return;
+        connectMethod.invoke(input, output);
+        if (invokeNoArg(input, "kqY") != output) {
+            throw new IllegalStateException("Bitwig did not update the Grid connection");
         }
-        throw new NoSuchMethodException("Bitwig Grid input connection API is unavailable");
     }
 
 
-    private static String modules(Object graph) {
-        Object streamValue;
-        try {
-            streamValue = invokeNoArg(graph, "bZ_");
-        } catch (Throwable error) {
-            return "{\"error\":" + string(rootMessage(error)) + "}";
-        }
-        if (!(streamValue instanceof Stream<?> stream)) {
-            return "{\"error\":\"Grid module stream unavailable\"}";
-        }
-        List<?> modules = stream.toList();
+    private static String modules(Object graph) throws ReflectiveOperationException {
+        List<?> modules = moduleObjects(graph);
         StringBuilder json = new StringBuilder("{\"count\":").append(modules.size())
                 .append(",\"items\":[");
         for (int i = 0; i < modules.size(); i++) {
@@ -1007,278 +1421,153 @@ final class GridGraphAccess {
         return json.append("]}").toString();
     }
 
-    private static String module(Object module) {
+    private static String module(Object module) throws ReflectiveOperationException {
         StringBuilder json = new StringBuilder("{\"class\":")
                 .append(string(module.getClass().getName()));
-        appendString(json, module, "instance_id", "cD_");
+        appendString(json, module, "instance_id", "ax_");
+        appendString(json, module, "native_id", "ftm");
         try {
-            Object descriptor = invokeNoArg(module, "EGC");
-            appendString(json, descriptor, "package_id", "bD1");
-            appendString(json, descriptor, "module_name", "vwE");
+            Object descriptor = invokeNoArg(module, "hMc");
+            appendString(json, descriptor, "package_id", "zRF");
+            appendString(json, descriptor, "module_name", "liL");
         } catch (Throwable ignored) {
             // The fixed Grid input/output modules have no package descriptor.
         }
-        appendInt(json, module, "x", "cL_");
-        appendInt(json, module, "y", "vwE");
-        appendPorts(json, module, "outputs", "kfJ");
-        appendPorts(json, module, "inputs", "gwb");
+        appendInt(json, module, "x", "xtC");
+        appendInt(json, module, "y", "zRF");
+        appendPorts(json, module, "outputs", "ENU");
+        appendPorts(json, module, "inputs", "psx");
         appendParameters(json, module);
         return json.append('}').toString();
     }
 
-    private static void appendParameters(StringBuilder json, Object module) {
-        try {
-            Object value = invokeNoArg(module, "Ljv");
-            if (!(value instanceof Stream<?> stream)) {
-                return;
-            }
+    private static void appendParameters(StringBuilder json, Object module)
+            throws ReflectiveOperationException {
+        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, "nQH")) {
             json.append(",\"parameters\":[");
             int index = 0;
-            for (Object parameter : stream.toList()) {
-                String id;
-                String path;
-                try {
-                    path = String.valueOf(invokeNoArg(parameter, "gTB"));
-                } catch (Throwable ignored) {
+            for (Iterator<?> it = stream.iterator(); it.hasNext();) {
+                Object parameter = it.next();
+                ParameterBinding binding = findParameterBinding(parameter);
+                if (binding == null
+                        || String.valueOf(invokeNoArg(parameter, "jYf")).isEmpty()) {
                     continue;
                 }
-                if (path.isEmpty()) {
-                    continue;
-                }
-                try {
-                    id = String.valueOf(invokeNoArg(parameter, "cD_"));
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                Method setter = findParameterSetter(parameter);
-                if (setter == null) {
-                    continue;
-                }
+                Object current = invokeNoArg(parameter, binding.getter());
                 if (index++ > 0) {
                     json.append(',');
                 }
-                json.append("{\"id\":").append(string(id))
-                        .append(",\"type\":").append(string(parameterType(setter)));
-                try {
-                    Object current = parameterValue(parameter, setter);
-                    json.append(",\"label\":").append(string(current));
-                    if (current instanceof Number number) {
-                        json.append(",\"value\":").append(number);
-                    } else if (current instanceof Boolean bool) {
-                        json.append(",\"value\":").append(bool);
-                    }
-                } catch (Throwable ignored) {
-                    // A control can still be writable when its current value is unavailable.
-                }
-                appendParameterMetadata(json, parameter, setter);
-                try {
-                    String display = String.valueOf(invokeNoArg(parameter, "TJK"));
-                    if (!display.isEmpty() && !"null".equals(display)) {
-                        json.append(",\"display\":").append(string(display));
-                    }
-                } catch (Throwable ignored) {
-                    // Human-readable display metadata is optional.
-                }
+                json.append("{\"id\":").append(string(invokeNoArg(parameter, "ax_")))
+                        .append(",\"type\":").append(string(parameterType(binding)))
+                        .append(",\"label\":").append(string(current))
+                        .append(",\"value\":").append(current);
+                appendParameterMetadata(json, parameter, binding);
+                json.append(",\"display\":").append(string(invokeNoArg(parameter, "DN1")));
                 json.append('}');
             }
             json.append(']');
-        } catch (Throwable ignored) {
-            // Parameter metadata is optional in unsupported Grid builds.
         }
     }
 
-    private static Object parameterValue(Object parameter, Method setter)
-            throws ReflectiveOperationException {
-        Class<?> type = setter.getParameterTypes()[0];
-        if (type == double.class || type == boolean.class) {
-            return invokeNoArg(parameter, "yos");
-        }
-        if (type == int.class) {
-            return invokeNoArg(parameter, "fpT");
-        }
-        throw new IllegalArgumentException("unsupported Grid parameter type: " + type);
-    }
 
     private static void appendParameterMetadata(
-            StringBuilder json,
-            Object parameter,
-            Method setter) {
-        Class<?> type = setter.getParameterTypes()[0];
-        if (type == boolean.class) {
+            StringBuilder json, Object parameter, ParameterBinding binding)
+            throws ReflectiveOperationException {
+        if (binding.valueType() == boolean.class) {
             json.append(",\"options\":[false,true]");
-            return;
-        }
-        try {
-            Object definition = invokeNoArg(parameter, "cpx");
-            String minimumMethod = type == int.class ? "vwE" : "JsS";
-            String maximumMethod = type == int.class ? "yYp" : "jYd";
-            Object minimum = invokeNoArg(definition, minimumMethod);
-            Object maximum = invokeNoArg(definition, maximumMethod);
-            if (minimum instanceof Number min && maximum instanceof Number max
-                    && Double.isFinite(min.doubleValue())
-                    && Double.isFinite(max.doubleValue())) {
-                json.append(",\"range\":{\"min\":")
-                        .append(min.doubleValue())
-                        .append(",\"max\":")
-                        .append(max.doubleValue())
-                        .append('}');
+        } else if (binding.enumeration()) {
+            appendDiscreteOptions(json, parameter, binding);
+        } else {
+            Object definition = invokeNoArg(parameter, binding.definition());
+            Number minimum = (Number) invokeNoArg(definition, binding.minimum());
+            Number maximum = (Number) invokeNoArg(definition, binding.maximum());
+            if (!Double.isFinite(minimum.doubleValue()) || !Double.isFinite(maximum.doubleValue())) {
+                throw new IllegalStateException("Grid parameter range is unavailable");
             }
-        } catch (Throwable ignored) {
-            // Range metadata is optional in unsupported parameter implementations.
-        }
-        if (type == int.class) {
-            appendDiscreteOptions(json, parameter);
+            json.append(",\"range\":{\"min\":").append(minimum)
+                    .append(",\"max\":").append(maximum).append('}');
         }
     }
 
-    private static void appendDiscreteOptions(StringBuilder json, Object parameter) {
-        try {
-            Object scale = invokeNoArg(parameter, "lwe");
-            Object values = invokeNoArg(scale, "Ehl");
-            if (!(values instanceof String[] labels) || labels.length == 0) {
-                return;
+    private static void appendDiscreteOptions(
+            StringBuilder json, Object parameter, ParameterBinding binding)
+            throws ReflectiveOperationException {
+        json.append(",\"options\":[");
+        int index = 0;
+        for (Object option : discreteOptions(parameter, binding)) {
+            if (index++ > 0) {
+                json.append(',');
             }
-            json.append(",\"options\":[");
-            for (int i = 0; i < labels.length; i++) {
-                if (i > 0) {
-                    json.append(',');
-                }
-                json.append("{\"value\":").append(i)
-                        .append(",\"label\":").append(string(labels[i]))
-                        .append('}');
-            }
-            json.append(']');
-        } catch (Throwable ignored) {
-            // Discrete options are optional in unsupported parameter implementations.
+            json.append("{\"value\":").append(invokeNoArg(option, "Qrv"))
+                    .append(",\"label\":").append(string(invokeNoArg(option, "WFU")))
+                    .append('}');
         }
+        json.append(']');
     }
 
     private static void appendPorts(
-            StringBuilder json,
-            Object module,
-            String key,
-            String methodName) {
-        try {
-            Object value = invokeNoArg(module, methodName);
-            if (!(value instanceof Stream<?> stream)) {
-                return;
-            }
+            StringBuilder json, Object module, String key, String methodName)
+            throws ReflectiveOperationException {
+        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, methodName)) {
             json.append(',').append(string(key)).append(':').append('[');
             int index = 0;
-            for (Object port : stream.toList()) {
+            for (Iterator<?> it = stream.iterator(); it.hasNext();) {
+                Object port = it.next();
                 if (index > 0) {
                     json.append(',');
                 }
                 json.append("{\"index\":").append(index)
-                        .append(",\"class\":").append(string(port.getClass().getName()));
-                appendString(json, port, "path", "gTB");
-                appendString(json, port, "name", "cD_");
+                        .append(",\"class\":").append(string(port.getClass().getName()))
+                        .append(",\"path\":").append(string(invokeNoArg(port, "jYf")))
+                        .append(",\"name\":").append(string(invokeNoArg(port, "ax_")));
                 if ("inputs".equals(key)) {
-                    appendConnection(json, port);
+                    appendConnection(json, port, module);
                 }
                 json.append('}');
                 index++;
             }
             json.append(']');
-        } catch (Throwable ignored) {
-            // Port streams are build-specific; module state remains inspectable.
         }
     }
 
-    private static void appendConnection(StringBuilder json, Object input) {
-        try {
-            Object source = invokeNoArg(input, "zDV");
-            if (source == null || !hasMethod(source.getClass(), "cD_", 0)) {
-                json.append(",\"connection\":null");
-                return;
-            }
-            json.append(",\"connection\":{\"source_port\":")
-                    .append(string(invokeNoArg(source, "cD_")));
-            try {
-                String path = String.valueOf(invokeNoArg(input, "gTB"));
-                String marker = "CONTENTS/MODULES/";
-                int start = path.indexOf(marker);
-                if (start >= 0) {
-                    start += marker.length();
-                    int end = path.indexOf('/', start);
-                    if (end > start) {
-                        json.append(",\"source_module\":")
-                                .append(string(path.substring(start, end)));
-                    }
-                }
-            } catch (Throwable ignored) {
-                // Unknown builds may use a different persisted connection path.
-            }
-            json.append('}');
-        } catch (Throwable ignored) {
+    private static void appendConnection(StringBuilder json, Object input, Object targetModule)
+            throws ReflectiveOperationException {
+        Object source = invokeNoArg(input, "kqY");
+        if (source == null) {
             json.append(",\"connection\":null");
+            return;
         }
+        Object owner = ownerMethod.invoke(source, moduleType);
+        if (owner == null
+                || invokeNoArg(owner, "VhA") != invokeNoArg(targetModule, "VhA")) {
+            throw new IllegalStateException("Grid connection has no source module in this graph");
+        }
+        json.append(",\"connection\":{\"source_port\":")
+                .append(string(invokeNoArg(source, "ax_")))
+                .append(",\"source_module\":")
+                .append(string(invokeNoArg(owner, "ax_")))
+                .append('}');
     }
 
     private static File resolveModuleFile(UUID moduleId) {
         try {
-            Class<?> catalogClass = Class.forName("com.bitwig.flt.packaging.core.ytr");
-            Method resolver = null;
-            for (Method method : catalogClass.getDeclaredMethods()) {
-                Class<?>[] parameters = method.getParameterTypes();
-                if (Modifier.isStatic(method.getModifiers())
-                        && method.getName().equals("FhI")
-                        && parameters.length == 2
-                        && parameters[0] == UUID.class
-                        && method.getReturnType() == File.class) {
-                    resolver = method;
-                    break;
-                }
-            }
-            if (resolver == null) {
-                return null;
-            }
-            resolver.setAccessible(true);
-            Class<?> managerType = resolver.getParameterTypes()[1];
-            Class<?> applicationClass = Class.forName("com.bitwig.flt.app.gOg");
-            Method singleton = applicationClass.getDeclaredMethod("kHC");
-            singleton.setAccessible(true);
-            Object application = singleton.invoke(null);
-            for (Method accessor : methods(applicationClass)) {
-                if (accessor.getParameterCount() != 0
-                        || accessor.getReturnType() != managerType) {
-                    continue;
-                }
-                try {
-                    accessor.setAccessible(true);
-                    Object manager = accessor.invoke(application);
-                    if (manager == null) {
-                        continue;
-                    }
-                    File file = (File) resolver.invoke(null, moduleId, manager);
-                    if (file != null && file.isFile()) {
-                        return file;
-                    }
-                } catch (Throwable ignored) {
-                    // Some manager views are optional or unavailable during startup.
-                }
-            }
-        } catch (Throwable ignored) {
-            // Private packaging access is explicitly version-gated.
+            requireSupportedRuntime();
+            Object application = applicationMethod.invoke(null, (Object[]) null);
+            Object manager = resourceManagerMethod.invoke(application, (Object[]) null);
+            File file = (File) resourceMethod.invoke(null, moduleId, manager);
+            return file != null && file.isFile() ? file : null;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            return null;
         }
-        return null;
     }
     private static void onUiThread(Runnable action) throws ReflectiveOperationException {
-        Class<?> applicationClass = Class.forName("com.bitwig.flt.app.gOg");
-        Method singleton = applicationClass.getDeclaredMethod("kHC");
-        singleton.setAccessible(true);
-        Object application = singleton.invoke(null);
-        for (Method method : methods(applicationClass)) {
-            Class<?>[] parameters = method.getParameterTypes();
-            if (method.getName().equals("asyncExec")
-                    && parameters.length == 1
-                    && parameters[0] == Runnable.class) {
-                method.setAccessible(true);
-                method.invoke(application, action);
-                return;
-            }
+        requireSupportedRuntime();
+        Object application = applicationMethod.invoke(null, (Object[]) null);
+        if ((boolean) documentThreadMethod.invoke(application, (Object[]) null)) {
+            action.run();
+        } else {
+            dispatchMethod.invoke(application, action);
         }
-        throw new NoSuchMethodException("Bitwig application event dispatcher is unavailable");
     }
 
 
@@ -1301,36 +1590,15 @@ final class GridGraphAccess {
         }
     }
 
-    private static boolean hasMethod(Class<?> type, String name, int parameterCount) {
-        for (Method method : methods(type)) {
-            if (method.getName().equals(name) && method.getParameterCount() == parameterCount) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     private static Object invokeNoArg(Object target, String name) throws ReflectiveOperationException {
-        for (Method method : methods(target.getClass())) {
-            if (method.getName().equals(name) && method.getParameterCount() == 0) {
-                method.setAccessible(true);
-                return method.invoke(target);
-            }
+        Method method = READERS.get(target.getClass()).get(name);
+        if (method == null) {
+            throw new NoSuchMethodException(target.getClass().getName() + '.' + name + "()");
         }
-        throw new NoSuchMethodException(target.getClass().getName() + '.' + name + "()");
+        return method.invoke(target, (Object[]) null);
     }
 
-    private static List<Method> methods(Class<?> type) {
-        List<Method> methods = new ArrayList<>();
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            for (Method method : current.getDeclaredMethods()) {
-                if (!Modifier.isStatic(method.getModifiers())) {
-                    methods.add(method);
-                }
-            }
-        }
-        return methods;
-    }
 
     private static String rootMessage(Throwable error) {
         Throwable current = error;

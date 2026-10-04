@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from html import unescape
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +37,7 @@ REPOSITORY_URL = "https://github.com/critx-jt/bitwig-grid-bridge"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REGEN_BIN = REPO_ROOT / ".tools" / "regen"
 SITE_DIR = REPO_ROOT / "site"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 FORMATTER = HtmlFormatter(nowrap=True, classprefix="pyg-")
 BRAND_ASSETS = ("bridge-logo.svg", "bridge-logo-static.svg", "bridge-mark.svg", "github-mark.svg")
@@ -631,7 +632,9 @@ def rewrite_link_destination(token: Token, routes: dict[str, str], assets: dict[
     base, _, fragment = value.partition("#")
     fragment = "#" + fragment if fragment else ""
     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), base))
-    target = routes.get(resolved.removeprefix("docs/")) or routes.get(base)
+    target = routes.get(resolved.removeprefix("docs/"))
+    if target is None:
+        target = routes.get(base)
     if target is not None:
         token.attrSet("href", relative_href(from_slug, target) + fragment)
         return
@@ -805,7 +808,7 @@ def search_index_for(entry: dict[str, Any], body_html: str) -> list[dict[str, An
 
     def flush() -> None:
         nonlocal chunks
-        text = re.sub(r"<[^>]+>", " ", " ".join(chunks)).strip()
+        text = unescape(re.sub(r"<[^>]+>", " ", " ".join(chunks))).strip()
         chunks = []
         if not text:
             return
@@ -828,7 +831,7 @@ def search_index_for(entry: dict[str, Any], body_html: str) -> list[dict[str, An
         if m:
             flush()
             heading_id = m.group(2)
-            heading = re.sub(r"<[^>]+>", "", m.group(3))
+            heading = unescape(re.sub(r"<[^>]+>", "", m.group(3)))
         else:
             chunks.append(part)
     flush()
@@ -920,7 +923,7 @@ def main() -> None:
 
     md = build_md()
     with tempfile.TemporaryDirectory(prefix="bridge-docs-") as tmp:
-        docs_root = Path(tmp) / "site-input"
+        docs_root = Path(tmp).resolve() / "site-input"
         (docs_root / "content/en/pages").mkdir(parents=True)
         (docs_root / "public/brand").mkdir(parents=True)
         shutil.copytree(SITE_DIR / "templates", docs_root / "templates")
@@ -951,6 +954,8 @@ def main() -> None:
             else:
                 heading_id = slug_heading(entry["title"])
             toc = assign_heading_ids(tokens)
+            if entry["slug"] == "agent/tools":
+                toc = [heading for heading in toc if heading["level"] == 2]
             body_html = md.renderer.render(tokens, md.options, {})
             write_page_yaml(docs_root, entry, body_html, toc, heading_id)
             search_entries.extend(search_index_for(entry, body_html))

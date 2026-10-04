@@ -91,7 +91,11 @@ def sweep(client: BridgeClient, index: int, minimum: float, maximum: float, step
 
 
 def insert_fx_grid(client: BridgeClient, position: str, keep: bool) -> None:
-    emit(client.request(f"insert {position} {FX_GRID_UUID}"))
+    selection = client.request("devices")
+    token = selection.get("selection_token")
+    if not isinstance(token, str):
+        raise BridgeError("selected device identity is unavailable; inspect before inserting")
+    emit(client.request(f"device-insert {position} {FX_GRID_UUID} {token}"))
     time.sleep(0.2)
     emit(client.request("inspect"))
     if not keep:

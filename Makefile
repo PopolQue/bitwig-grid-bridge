@@ -1,12 +1,18 @@
 .PHONY: build-extension install-extension build-python release-bundle test test-python grid-compatibility-suite grid-compatibility-dry-run check docs-test docs
 
+ifeq ($(shell uname -s),Darwin)
+BITWIG_EXTENSIONS_DIR ?= $(HOME)/Documents/Bitwig Studio/Extensions
+else
+BITWIG_EXTENSIONS_DIR ?= $(HOME)/Bitwig Studio/Extensions
+endif
+
 build-extension:
 	@mvn -B -f extension/pom.xml package
 
 install-extension: build-extension
-	@mkdir -p "$(HOME)/Bitwig Studio/Extensions"
+	@mkdir -p "$(BITWIG_EXTENSIONS_DIR)"
 	@cp extension/target/BitwigGridBridge.jar \
-		"$(HOME)/Bitwig Studio/Extensions/BitwigGridBridge.bwextension"
+		"$(BITWIG_EXTENSIONS_DIR)/BitwigGridBridge.bwextension"
 
 build-python:
 	@uv build
@@ -34,6 +40,7 @@ check: docs-test
 	@mvn -B -f extension/pom.xml -q package
 
 docs-test:
+	@uv run python tools/tool_reference.py --check
 	@uv run python tools/prepare_docs.py --help > /dev/null
 
 docs:

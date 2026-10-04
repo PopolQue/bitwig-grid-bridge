@@ -24,19 +24,19 @@ flowchart LR
 A style is therefore not “turn these eight knobs.” It is a set of relationships
 that should survive a new note, a new phrase, and a new listening context.
 
-The deterministic song compiler implements a narrower, explicit contract than
-this artistic vocabulary. It compiles supported styles, numeric/tonal fields,
-sparse/minimal density hints and recognized exclusions into real MIDI sections
-and patterns; it records other artistic language as an inference boundary.
-See the [accepted brief grammar](workflows.md#supported-musical-brief).
+The bridge's offline composition tools implement a narrower, explicit contract than
+this artistic vocabulary. They accept bounded style, numeric/tonal fields,
+density/motion hints, sections and constraints, then export a real Type-1 MIDI
+artifact and digest-bound manifest. This is an offline file workflow: it does
+not import notes, realize voices, create instruments, or render audio.
 Synth recipes, headroom targets and modulation routes remain intentions until
-realized and checked in the host. Inspect actual imported clips with
-`grid_inspect_arranger`; for a linear score disable enabled loops with guarded
-`grid_set_clip_loop`, then re-inspect flags, source counts/spans and geometry.
-Source summaries do not expand loops or prove playback/audio. MIDI import can
-supply default Organ instruments: inspect the 16-sibling device window and
-replace unintended voices using a fresh `expected_selection_token` and
-authorization, rather than stacking instruments. Listening remains separate.
+they are realized and checked in the host. For native work, inspect current
+capabilities, graph identity/revision, exact modules and ports, then use the
+guarded graph or shaping workflows in the [agent playbook](agent/workflows.md).
+Read native state after each submitted operation; a proxy observation is not
+completion or proof of sound quality.
+See the [composition workflow](agent/workflows.md#9-offline-composition-and-export)
+and [accepted tool contract](agent/tools.md).
 
 ## The styling model
 
@@ -224,9 +224,10 @@ Choose the recovery that covers the actual change:
 A timeout or stale-state error is not an invitation to retry. Re-observe first.
 
 Patch sessions freeze rather than automatically rolling back; retained
-before-graphs are evidence only. Song import attempts cannot be replayed after
-ambiguity. Host undo is global, parameter snapshots do not restore an arrangement,
-and no multi-step sequence has a guaranteed single undo boundary.
+before-graphs are evidence only. Offline MIDI revisions cannot be replayed
+after ambiguity without a fresh session read. Host undo is global, parameter
+snapshots do not restore a graph topology, and no multi-step sequence has a
+guaranteed single undo boundary.
 
 ### 7. Expert efficiency without expert-only language
 
@@ -261,8 +262,8 @@ bright density with preserved transient contrast, not a dull or quiet mix.
 
 ## Capability-aware usability
 
-Live Grid/device work has two capability-dependent paths; offline song/export
-and Nitro evidence remain separate from both:
+Live Grid/device work has capability-dependent paths; offline composition and
+audio-file analysis remain separate from both:
 
 ```mermaid
 flowchart LR

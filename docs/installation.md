@@ -1,76 +1,121 @@
 # Installation
 
-For your first connection, follow [Quickstart](quickstart.md). This page covers
-installation choices, optional MCP setup, upgrades, and troubleshooting.
+This page covers the extension, the optional MCP server, upgrades, and the
+limits of activation checks. For a short first connection, see
+[Quickstart](quickstart.md). The release-bundle path below is independently
+usable without MCP; start MCP only after the direct read-only check succeeds.
 
 ## Requirements
 
-- Bitwig Studio 6.1.1 for native Grid, note, device and arranger operations
-- A local account able to write to the Bitwig Extensions directory
-- Python 3.10 or newer for the read-only verification script; it needs no extra packages
-- `uv` only for the optional Python MCP adapter
-- Java 21 and Maven only when building the extension from source
+- Bitwig Studio **6.1.1** for the version-gated native Grid graph runtime.
+- A local account that can write to the Bitwig Extensions directory.
+- Python 3.10 or newer for the read-only example client.
+- `uv` for the optional Python MCP environment only.
+- Java 21 or newer and Maven when building the extension from source.
+- `ffmpeg` and `ffprobe` for the optional audio-file tools (`brew install ffmpeg`
+  on macOS).
 
-The runtime bridge binds to loopback only at `127.0.0.1:8765`. It claims no MIDI ports and requires no external hardware.
+For a release-bundle first connection, you do not need Java, Maven, `uv`, an
+MCP client, external hardware, or a MIDI port. The bridge uses loopback
+(`127.0.0.1:8765`) and does not claim MIDI ports. Controller API 25 is the public
+compile-time API; it is not a promise that private Grid bindings work on another
+Bitwig release. The private native runtime checks the exact supported Bitwig
+version and fails closed when its signatures do not match.
 
-**0.2.0** is the extension/Python package version. Its private Grid, device,
-note and arranger bindings require **exactly Bitwig Studio 6.1.1**.
-**Controller API 25** is the public minimum and compile-time dependency, not
-a promise of private compatibility with other Bitwig versions. Unknown private
-runtimes fail closed. See [compatibility boundaries](release-0.2.0.md#compatibility).
+The source currently defines 57 MCP tools. That is a source registration
+catalog, not live acceptance: the running server's `tools/list` response and the
+native `capabilities` response are authoritative for a particular session. The
+current surface and its explicit absences are listed in the
+[current tool reference](agent/tools.md).
 
-## Install from a release bundle
+## Install a release bundle
 
-For published versions, download the matching
-`bitwig-grid-bridge-VERSION.zip` **full bundle** from
-[GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases).
-It includes the extension, verification script and deliberate public fixtures.
-If the required version is not available there, [build from source](#build-from-source).
+Download the matching full `bitwig-grid-bridge-VERSION.zip` from
+[GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases),
+or [build from source](#build-from-source). Replace `VERSION` with the release
+number you downloaded. A full bundle contains the extension, example client,
+Python package, documentation, and source metadata.
 
-### Full bundle
+Extract the ZIP and open a terminal in the extracted bundle's top-level folder.
+The extension file must be at that top level. Use the disclosure for the
+platform you are running; each command is only a file copy and is not proof
+that Bitwig loaded the new code.
 
-Extract the ZIP and open a terminal in its top-level folder, alongside
-`BitwigGridBridge.bwextension` and `INSTALL.txt`. On Linux:
+<details>
+<summary>macOS</summary>
+
+```bash
+mkdir -p "$HOME/Documents/Bitwig Studio/Extensions"
+cp BitwigGridBridge.bwextension \
+  "$HOME/Documents/Bitwig Studio/Extensions/BitwigGridBridge.bwextension"
+```
+
+</details>
+
+<details>
+<summary>Linux</summary>
 
 ```bash
 mkdir -p "$HOME/Bitwig Studio/Extensions"
 cp BitwigGridBridge.bwextension "$HOME/Bitwig Studio/Extensions/"
 ```
 
-On Windows, copy the extension into the Bitwig Studio Extensions folder under
-the current user's Documents directory instead.
+</details>
 
-Restart Bitwig, open **Settings → Controllers**, add **Bitwig Grid Bridge**,
-and enable it. Keep the extracted bundle: its `examples/` folder supplies the
-verification script and sample projects.
+<details>
+<summary>Windows PowerShell</summary>
 
-Continue with [Verify the extension](#verify-the-extension). You do **not** need
-to install Python packages or start MCP for this check.
+Run from the extracted bundle folder:
 
-The bundle also includes the optional adapter, locked environment, Python
-distributions under `python/`, documentation, and source. Those are for later
-use; see [Install the optional MCP adapter](#install-the-optional-mcp-adapter).
+```powershell
+$extensions = Join-Path $HOME 'Documents\Bitwig Studio\Extensions'
+New-Item -ItemType Directory -Force $extensions | Out-Null
+Copy-Item .\BitwigGridBridge.bwextension (Join-Path $extensions 'BitwigGridBridge.bwextension')
+```
 
-### Standalone extension
+</details>
 
-If you only need the extension, download `BitwigGridBridge.bwextension` from
-the same release and copy it into your Extensions directory as above. Restart
-Bitwig and enable it in **Settings → Controllers**.
-
-The standalone asset does **not** include the verification script. Get the
-matching full bundle or source checkout before following the command below.
+A copied `.bwextension` is only a file operation. After copying, save work,
+fully restart Bitwig deliberately, then add or enable **Bitwig Grid Bridge**
+under **Settings → Controllers**. Keep one installed controller copy and one
+enabled bridge instance. A `ControllerHost.restart` or similar public restart
+can retain an already loaded class definition in the same macOS session, so it
+is not sufficient proof of replacement. Do not use a throwaway native attach
+probe as an activation test.
 
 ## Build from source
 
-You need Git, Java 21, and Maven. Clone the repository and build from its root:
+This is the advanced alternative when a matching full release bundle is not
+available or when the current native runtime is required. Clone the repository
+and run the platform-specific path from its root. The direct read-only example
+client still needs only Python after the extension is installed.
+
+<details>
+<summary>macOS and Linux — Makefile build and install</summary>
+
+With Java 21 or newer and Maven available:
 
 ```bash
 git clone https://github.com/critx-jt/bitwig-grid-bridge.git
 cd bitwig-grid-bridge
-mvn -f extension/pom.xml package
+mvn -B -f extension/pom.xml package
 ```
 
-On Linux, install the built extension:
+With `make` available, the supported build-and-install path is:
+
+```bash
+make install-extension
+```
+
+The Makefile destination is `~/Documents/Bitwig Studio/Extensions` on macOS
+and `~/Bitwig Studio/Extensions` on Linux. Override it for a nonstandard
+location with an absolute path:
+
+```bash
+make install-extension BITWIG_EXTENSIONS_DIR="/absolute/path/to/Extensions"
+```
+
+The direct Linux equivalent, when you do not use `make`, is:
 
 ```bash
 mkdir -p "$HOME/Bitwig Studio/Extensions"
@@ -78,157 +123,229 @@ cp extension/target/BitwigGridBridge.jar \
   "$HOME/Bitwig Studio/Extensions/BitwigGridBridge.bwextension"
 ```
 
-With `make` available, the equivalent build-and-install command on Linux is:
+</details>
+
+<details>
+<summary>Windows PowerShell — Maven build and copy</summary>
+
+The Unix `make install-extension` target does not select a Windows directory.
+From a PowerShell checkout root, build with Maven and copy the resulting JAR as
+the `.bwextension` file:
+
+```powershell
+git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+Set-Location bitwig-grid-bridge
+mvn -B -f extension/pom.xml package
+$extensions = Join-Path $HOME 'Documents\Bitwig Studio\Extensions'
+New-Item -ItemType Directory -Force $extensions | Out-Null
+Copy-Item .\extension\target\BitwigGridBridge.jar (Join-Path $extensions 'BitwigGridBridge.bwextension')
+```
+
+</details>
+
+### macOS build prerequisites
+
+With Homebrew already installed:
 
 ```bash
+brew install openjdk maven uv
+export JAVA_HOME="$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+java -version
+mvn -version
 make install-extension
-```
-
-Restart Bitwig, add and enable **Bitwig Grid Bridge** in **Settings →
-Controllers**, then continue below from the checkout root. The checkout already
-contains the verification script; `uv sync` is not required for it.
-
-
-## Verify the extension
-
-Open a project and select a device. From the extracted full bundle folder or
-source checkout root—not the Extensions directory—run:
-
-```bash
-python examples/automation/grid_bridge_demo.py inspect
-```
-
-Use `python3` if that is your Python 3 command. The script prints capabilities,
-selected-device inspection, and exposed controls as three JSON responses. Each
-successful response contains `"ok": true`. Confirm the extension/host/API match
-your installation and the inspected device matches the selection in Bitwig.
-
-Reload is asynchronous: copying the extension is not a readiness check.
-Use this read-only result before any mutation. For help interpreting it, see
-[Quickstart](quickstart.md#3-verify-the-connection) or
-[Troubleshooting](#troubleshooting).
-
-For a supported selected Grid:
-
-```bash
-python examples/automation/grid_bridge_demo.py graph
-```
-
-If `graph_available: false`, the connection can still work for exposed controls,
-but graph operations are unavailable for that selection. Select a supported
-Grid or stay with exposed-control commands. A successful inspection is a
-complete first check; there is no need to change your project.
-
-## Install the optional MCP adapter
-
-Add MCP only when you want an agent or client to call the tools. For live work,
-verify the direct bridge first. Offline composition and artifact export can run
-without Bitwig.
-
-Install the adapter and extension from the same release. With Python 3.10+ and
-`uv` installed, run from the matching checkout or full bundle:
-
-```bash
 uv sync --frozen
 ```
 
-Start the adapter for either offline composition or live work:
+`uv sync --frozen` is only needed for the MCP server, not for the direct
+example client. The build enables deprecation warnings as errors because the
+JVM rejects the deprecated public SDK calls at runtime.
+
+After installing from source, save work and restart Bitwig before enabling the
+controller. Do not repeatedly add controller instances while testing a
+replacement.
+
+## Check the running versions and capability gates
+
+The following commands are read-only procedures. They are not a claim that a
+live Bitwig session has been verified by this repository revision. Start from
+the extracted bundle or checkout root, not from the Extensions directory.
+
+On macOS or Linux:
 
 ```bash
+python3 examples/automation/grid_bridge_demo.py inspect
+python3 examples/automation/grid_bridge_demo.py graph
+```
+
+Use `python` instead if that is the Python 3 command on the machine. In Windows
+PowerShell:
+
+```powershell
+py -3 examples\automation\grid_bridge_demo.py inspect
+py -3 examples\automation\grid_bridge_demo.py graph
+```
+
+The `inspect` command prints capabilities, selected-device inspection, and
+selected-device state. For the exact success checklist (`ok`, protocol 4,
+identity fields, and the representative parameter fields), see
+[What success looks like](quickstart.md#what-success-looks-like). A successful
+inspection should report the extension, host, and API identity and selected
+device state. The graph command is meaningful only for a supported selected
+Grid device; a non-Grid selection may legitimately report no graph.
+
+For the native endpoint, confirm protocol 4 and inspect the capability flags,
+including the host version/platform and the `grid_graph` fields. In particular,
+do not perform graph writes unless the response supports the required flags
+(`runtime_supported`, `graph_available`, inspection/catalog,
+insertion/parameter/connection support, `revision_guards`, and
+`display_value_resolution`, as applicable). Public controls can remain usable
+when the private graph is unavailable.
+
+With MCP enabled, call `tools/list` and begin with read-only calls such as
+`get_grid_capabilities`, `get_selected_device_state`, and `grid_song_state`.
+Do not infer capabilities from a copied file, a package version, or a
+historical module inventory. The historical decoded inventory in repository
+notes is evidence about an earlier capture, not current acceptance.
+
+Native public writes return a `submitted` result with an immediate proxy
+observation. A write is not complete until a fresh read-back reports the
+expected state. This applies to transport, track arm/mute, mix controls, and
+device insertion/removal as well as graph mutations. After an ambiguous
+result, read state before retrying.
+
+## Install the optional MCP server
+
+MCP is optional and is not required for the direct Python example. Install it
+only after the extension is enabled and the read-only `inspect` check succeeds.
+From a checkout or matching full bundle with `uv`:
+
+On macOS or Linux:
+
+```bash
+uv sync --frozen
 BITWIG_MCP_GRID_BRIDGE_ENABLED=true uv run bitwig-mcp
 ```
 
-`uv run python -m bitwig_mcp_server` remains equivalent. The `bitwig-mcp` console command is included in built Python distributions.
+In Windows PowerShell:
 
-Example MCP client configuration:
-
-```json
-{
-  "mcpServers": {
-    "bitwig-grid-bridge": {
-      "type": "stdio",
-      "command": "uv",
-      "args": ["run", "--project", "/absolute/path/to/bitwig-grid-bridge", "bitwig-mcp"],
-      "cwd": "/absolute/path/to/bitwig-grid-bridge",
-      "env": {
-        "BITWIG_MCP_GRID_BRIDGE_ENABLED": "true",
-        "BITWIG_MCP_LOG_LEVEL": "WARNING"
-      },
-      "timeout": 120000
-    }
-  }
-}
+```powershell
+uv sync --frozen
+$env:BITWIG_MCP_GRID_BRIDGE_ENABLED = 'true'
+uv run bitwig-mcp
 ```
 
-Use an absolute path. The default bridge-only adapter tolerates an unavailable Bitwig connection at startup; it does not fabricate live state or silently fall back to OSC. Device/Grid catalogs served by the extension still need Bitwig. Offline style catalogs and the installed Nitro archive are separate sources.
+Configure the client to start the command from the absolute checkout path. See
+the [MCP startup and client configuration guide](agent/index.md#start-the-adapter)
+for the JSON configuration, loopback host/port variables, and the startup
+contract. The server is local and its offline composition and audio-analysis
+tools do not require Bitwig. The exact MCP tools are documented in
+[Agent tools](agent/tools.md).
 
-After this launch check, stop the terminal process with **Ctrl+C** and let your
-MCP client launch it using the configuration above. Continue with the
-[Agent integration reference](agent/index.md#first-calls) before following MCP
-tool sequences in producer workflows.
+Before any live MCP mutation, stop if the client is using the wrong checkout,
+`tools/list` differs from the running server, native `capabilities` is
+unavailable, or selected state does not match Bitwig. Begin with the read-only
+calls `get_grid_capabilities`, `get_selected_device_state`, and
+`grid_song_state`; refresh the relevant identity and revision before each
+later guarded operation.
 
-### Optional read-only Nitro evidence
+The offline composition tools export a real Type-1 MIDI artifact plus a
+manifest and digest. They do not import MIDI into Bitwig, realize voices,
+create instruments, render audio, or save/load a project. The audio tools
+inspect files through `ffprobe`/`ffmpeg`; they do not capture from Bitwig or
+export a live render.
 
-Install the pinned extra only when local DSP research is needed:
+No Accessibility or Screen Recording permission is required by the bridge or
+MCP server. Separate desktop automation has separate permissions and is not a
+bridge capability.
 
-```bash
-uv sync --frozen --extra nitro
-```
+## Activation and troubleshooting
 
-The extra pins [bitwig-nitro-tools](https://github.com/blakebratcher/bitwig-nitro-tools)
-at `a34c1d61c7e48b1531fb3fba5e4c06d9e1e0cf16`. `grid_nitro_status` reports
-readiness; `search_grid_nitro` can list the installed ZIP catalog without the
-extra or keys. `BITWIG_NITRO_IMAGE` can select a local `nitro-image`.
+### No listener or no response
 
-`inspect_grid_nitro` requires the extra and already obtained, authorized local
-keys: `BITWIG_NITRO_KEYS` points to upstream-format `keys.json` containing
-`nitro_image_key`, or `BITWIG_NITRO_IMAGE_KEY` supplies its hex value. Do not put
-keys in prompts, tracked files, or logs. This adapter never extracts keys,
-installs an extraction controller, executes DSP, or modifies Bitwig. See
-[Nitro evidence](agent/models.md#nitro-evidence) for discovery order and limits.
+1. Confirm the extension was copied to the correct platform directory.
+2. Save work and restart Bitwig after replacing the extension.
+3. Check that only one Bitwig Grid Bridge controller instance is enabled.
+4. Check that the direct endpoint is local and that the MCP server is using the
+   intended checkout.
+5. Re-read native `capabilities` and MCP `tools/list`; do not repeat a write
+   until read-only state is available.
 
-## Upgrade
+### `graph_available` is false
 
-1. Stop the MCP adapter if you use it.
-2. Replace `BitwigGridBridge.bwextension` with the new release asset.
-3. Restart Bitwig, then run the read-only `inspect` check from the matching
-   bundle or checkout.
-4. If you use MCP, update its checkout or bundle to the same release, run
-   `uv sync --frozen`, and reconnect the client so its tool catalog and schemas
-   refresh from the new adapter. Version 0.2.0 exposes 90 tools.
-5. Read capabilities again before any live change.
+A selected non-Grid device, an unsupported Grid device, a private-runtime
+mismatch, or an unavailable native graph can all produce this result. Keep
+using public host controls when their capability flags are true, or select a
+supported Grid device. Never guess package IDs, ports, module identities, or
+revisions.
 
-Copying the JAR/`.bwextension` is not a readiness signal: Java extension reload
-is asynchronous. Wait for read-only capabilities from the expected extension,
-exact Bitwig 6.1.1 and API 25 before mutation. A successful adapter startup is
-not proof that the new native extension is active. Never probe readiness with
-a write or retry an ambiguous mutation after timeout.
+### Stale code after an install
 
-Do not carry graph revisions, native device/clip IDs, selection/project tokens,
-snapshot names, shaping/patch sessions, song revisions or import receipt authority across an upgrade. Keep
-exported files as artifacts, not as permission to replay an earlier import.
+Copying a new file and restarting only the public controller host may leave an
+old class definition in memory. Preserve the project, restart Bitwig, then
+recheck protocol 4 and the capability flags. A file hash alone cannot prove
+that the running controller has changed.
 
-## Troubleshooting
+### MCP tools differ from this page
 
-### Extension does not appear
+The running server's `tools/list` response is authoritative. Check that the MCP
+process was started from the intended checkout and that
+`BITWIG_MCP_GRID_BRIDGE_ENABLED=true` is set. Do not treat old documentation, a
+historical 31-tool inventory, or an advertised 90-tool design as an implemented
+surface.
 
-- Confirm the filename ends in `.bwextension`.
-- Confirm it is in the current user's Bitwig Extensions directory.
-- Restart Bitwig after copying it.
-- Inspect Bitwig's controller-extension log for Java loading errors.
-- Confirm the release targets Controller API 25 and the installed Bitwig version supports it.
+At any of these stop conditions, remain on the read-only path. Do not use a
+mutation to test loading, and after an ambiguous result inspect current state
+before retrying.
 
-### Bridge unavailable at startup
+<details>
+<summary>Historical evidence — tested build 0.2.0 on one macOS host (not a 0.2.1 verification)</summary>
 
-- Confirm Bitwig is running and **Bitwig Grid Bridge** is enabled.
-- Run the direct `inspect` command before starting MCP.
-- Confirm no second Bitwig instance or stale process owns port `8765`.
-- Keep host and port at the defaults unless the extension and adapter are changed together.
+### Local macOS verification
 
-### MCP client times out
+The Apple Silicon machine running Bitwig 6.1.1 was exercised through a fresh
+stdio MCP client: **57 tools**, native **protocol 4**. The installed extension
+SHA-256 was
+`2573efe49f9947725ad10c8a04d5d7ff76dbc16071b5326aa9b3804bcb68acab`.
+This is evidence for that build and host, not compatibility with other releases.
 
-Run the adapter manually from a terminal and inspect stderr. A healthy stdio process stays open, including in offline planning mode; stdout is reserved for MCP messages. A live tool's “bridge unavailable” error is not an MCP initialization failure. Fix the extension or port before live calls rather than repeatedly issuing mutations.
+| Surface | Exercised result |
+| --- | --- |
+| Public host controls | Tempo, track mute, metronome action, and pan changed and were restored by read-back. Pan left gain unchanged; stale mix revisions were rejected. |
+| Device lifecycle | Catalog-resolved FX Grid inserted after Acid, observed in the chain, then removed; Acid-only chain and original selection restored. |
+| Grid operations | Temporary FX Grid exposed all graph capability flags. Analysis, additive module insertion, coordinate move, clear, and stale-revision rejection passed live read-back. Coordinate persistence across restart was not tested. |
+| Display resolution | `125 ms` resolved to `0.125`; `Soft` resolved to enum value `3`; an unknown unit was rejected. |
+| Patch sessions | Preview, status, single-step apply, bounded control, and scoped parameter restore passed. The existing audio cable remained intact; an external move froze the affected session. |
+| Host modulators | Acid returned 12 native sources with observed names and mapping state. Source identity is not claimed: the native owner name is not a per-source identity. |
+| Offline composition | Plan/start/status/revise/export exercised. Independent MIDI decoding verified format 1, five tracks, released notes, scale membership, and every track ending at tick 31360. Serialized tempo yields approximately 27.999972 seconds for the 28-second plan. Stale export revisions were rejected. |
+| Audio-file review | WAV/MP3 analysis and comparison passed; attenuation-only RMS-matched WAVs were written and verified. The demo WAV is exactly 28 seconds, 48 kHz stereo, finite, non-silent, and has no decoded full-scale rail hits. These are technical checks, not listening approval. |
 
-### OSC controller is installed but MCP still fails
+The Java build passed with deprecation warnings treated as errors; the Python
+suite passed **107 tests**. Bitwig remained in the background. Verification
+restored transport, track controls, selected-device parameters, and the device
+chain without saving the project. The saved demo project and WAV retained their
+pre-verification SHA-256 digests:
 
-OSC is not the supported MCP transport. Install and enable **Bitwig Grid Bridge** for live tools. Legacy OSC compatibility is explicitly opt-in, never an automatic fallback; enabling it changes startup behavior and does not provide the native Grid or song contracts.
+- `Interleave28.bwproject`:
+  `02456e9a4045ad5dde6a909192ab78d1cbe061644e5e0afbb1bf9cfa23b33b60`
+- `Interleave28.wav`:
+  `a03005f0190fd1c3009e57e950ea50a85cacbd1a21fd41f3a45ce5ceac04cbfd`
+
+The temporary Grid fixture was removed. No live arranger editing, MIDI import,
+capture, render, or project-save capability is implied by these checks.
+
+</details>
+
+## Capability boundaries
+
+The bridge intentionally does not expose these native families:
+
+- arranger note, clip, and automation editing;
+- MIDI import or voice realization;
+- live capture;
+- audio rendering/export; and
+- project save, new, load, or delivery.
+
+Bitwig's own UI can perform actions outside this list, but doing so is not MCP
+acceptance. Keep backups and project copies, and use the smallest guarded
+operation that satisfies the task.

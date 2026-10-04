@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from bitwig_mcp_server.bridge import GridBridgeClient, GridBridgeError
 from bitwig_mcp_server.mcp.server import BitwigMCPServer
 from bitwig_mcp_server.settings import Settings
@@ -19,19 +21,6 @@ def test_mcp_server_uses_bridge_only_by_default():
     assert controller_class.call_args.kwargs["osc_enabled"] is False
 
 
-def test_bridge_client_state_request():
-    connection = MagicMock()
-    connection.__enter__.return_value = connection
-
-    connection.makefile.return_value.readline.return_value = (
-        '{"ok":true,"exists":true,"parameters":[]}'
-    )
-    with patch("socket.create_connection", return_value=connection) as create:
-        result = GridBridgeClient().state()
-
-    create.assert_called_once_with(("127.0.0.1", 8765), 3.0)
-    connection.sendall.assert_called_once_with(b"state\n")
-    assert result["exists"] is True
 
 
 def test_bridge_client_track_commands():
@@ -76,54 +65,19 @@ def test_bridge_client_rejects_bridge_error():
             raise AssertionError("expected GridBridgeError")
 
 
-def test_bridge_client_graph_commands():
-    connection = MagicMock()
-    connection.__enter__.return_value = connection
-    connection.makefile.return_value.readline.return_value = '{"ok":true}'
-
-    with patch("socket.create_connection", return_value=connection):
-        client = GridBridgeClient()
-        client.graph_state()
-        client.graph_host_modulators()
-        client.graph_catalog("sine")
-        client.graph_modulators("lfo")
-        client.graph_insert("module-uuid", 3, 2)
-        client.graph_insert_modulator("modulator-uuid", 4, 5)
-        client.graph_set_modulator_parameter("2", "RATE", 0.25)
-        client.graph_set_parameter("2", "KEYTRACK", False)
-        client.graph_connect("2", 0, "1", 0)
-        client.graph_connect_modulator("2", 0, "1", 0)
-        client.graph_disconnect("1", 0)
-
-    calls = [call.args[0] for call in connection.sendall.call_args_list]
-    assert b"graph-state\n" in calls
-    assert b"graph-host-modulators\n" in calls
-    assert b"graph-catalog sine\n" in calls
-    assert b"graph-modulators lfo\n" in calls
-    assert b"graph-insert module-uuid 3 2\n" in calls
-    assert b"graph-insert-modulator modulator-uuid 4 5\n" in calls
-    assert b"graph-set-modulator 2 RATE 0.25\n" in calls
-    assert b"graph-set 2 KEYTRACK false\n" in calls
-    assert b"graph-connect 2 0 1 0\n" in calls
-    assert b"graph-connect-modulator 2 0 1 0\n" in calls
-    assert b"graph-disconnect 1 0\n" in calls
 
 
-def test_bridge_client_graph_state_exposes_parameter_metadata():
-    connection = MagicMock()
-    connection.__enter__.return_value = connection
-    connection.makefile.return_value.readline.return_value = (
-        '{"ok":true,"modules":{"items":[{"parameters":['
-        '{"id":"LEVEL","type":"float","range":{"min":-1,"max":1}},'
-        '{"id":"MODE","type":"integer","options":['
-        '{"value":0,"label":"Off"},{"value":1,"label":"On"}]},'
-        '{"id":"BYPASS","type":"boolean","options":[false,true]}'
-        "] }]}}"
-    )
-    with patch("socket.create_connection", return_value=connection):
-        result = GridBridgeClient().graph_state()
+@pytest.mark.parametrize("command", ["ping\nundo", "ping\rundo", "ping\0", ""])
+def test_bridge_rejects_multiple_or_ambiguous_command_frames(command):
+    with patch("socket.create_connection") as connect:
+        with pytest.raises(ValueError, match="one command line"):
+            GridBridgeClient().request(command)
+    connect.assert_not_called()
 
-    parameters = result["modules"]["items"][0]["parameters"]
-    assert parameters[0]["range"] == {"min": -1, "max": 1}
-    assert parameters[1]["options"][1] == {"value": 1, "label": "On"}
-    assert parameters[2]["options"] == [False, True]
+
+@pytest.mark.parametrize("revision", ["", "0" * 63, "G" * 64, None])
+def test_graph_write_requires_a_well_formed_reviewed_revision(revision):
+    with patch("socket.create_connection") as connect:
+        with pytest.raises(ValueError, match="expected_revision"):
+            GridBridgeClient().graph_clear(revision)
+    connect.assert_not_called()

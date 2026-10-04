@@ -10,28 +10,27 @@ For producer-facing procedures, use the [Producer guide](../index.md).
 MCP client
         │ MCP stdio
         ▼
-Python adapter: offline compiler, review sessions, optional Nitro evidence
+Python adapter: native tools, guarded sessions, offline MIDI/audio tools
         │ UTF-8 command line → JSON response over 127.0.0.1:8765
         ▼
 Bitwig Grid Bridge extension
-        │ serialized host-thread calls
+        │ serialized host/document-thread calls
         ▼
-Bitwig Controller API 25 (minimum, host and compile API)
+Bitwig Controller API 25 (public host API)
 ```
 
 The Java extension is authoritative for live Bitwig state. Direct scripts may
-use the same line-command/JSON-response endpoint without MCP. The adapter owns
-offline song composition, artifact review and incremental workflow state; it
-never reconstructs live topology from stale or static evidence. Private bindings
-are exact Bitwig 6.1.1 and reject unknown runtimes.
+use the same newline-command/JSON-response endpoint without MCP. Private Grid
+bindings are version/signature checked for Bitwig 6.1.1 and fail closed when
+unsupported. The native extension reports protocol 4.
 
-The former OSC compatibility transport is deprecated, disabled by default, and
-not started by the MCP adapter. Existing direct OSC modules remain only for
-legacy callers; new integrations must use the Grid Bridge endpoint.
+The MCP source currently registers 57 tools. This is a source catalog, not live
+acceptance; inspect the running server's `tools/list` and native `capabilities`
+responses for the session in use.
 
 ## Start the adapter
 
-From a source checkout or release bundle:
+From a source checkout or matching full bundle:
 
 ```bash
 uv sync --frozen
@@ -58,57 +57,60 @@ Example MCP client configuration:
 ```
 
 The adapter keeps stdout reserved for MCP messages. Capture logs through the
-client's stderr facility.
+client's stderr facility. Offline composition and audio-file analysis can run
+without Bitwig; native host and graph tools require the enabled extension.
 
-## Startup contract
+## Startup and activation contract
 
-1. The adapter attempts the configured loopback bridge connection.
-2. An unavailable extension does **not** prevent stdio startup: offline song
-   composition/export and local Nitro discovery remain usable.
-3. Live tools require the enabled extension and return unavailable-service
-   errors rather than inferred state. Reconnect/observe before a live operation.
-4. No UDP socket or legacy compatibility listener is required.
-5. Readiness is surface-specific: MCP startup, live capabilities and successful
-   Nitro decryption are separate observations.
+1. Start the adapter from the intended checkout.
+2. Confirm the native extension reports protocol 4 and the expected host
+   version/platform when live operations are required.
+3. Call `tools/list` and use read-only tools first.
+4. Read capabilities, selected state, project state, and graph state as needed.
+5. Refresh project, selection, mix, and graph identities before every guarded
+   mutation.
 
-After copying an extension, wait for asynchronous reload and read-only
-capability/readiness responses; refresh identities before mutation and never
-replay a timed-out write. Public state/inspect may work with null native
-selection tokens, but those tokens cannot authorize device insertion/removal.
+After copying an extension, save work and restart Bitwig deliberately. A
+public ControllerHost restart can retain an old class definition in the same
+macOS session. A copied file, package version, or historical inventory is not
+proof that the running controller loaded the intended code. Do not use a
+throwaway native attach probe. Native host writes return submitted/immediate
+proxy observations; read the resulting state before continuing.
+
+If the extension is unavailable, offline tools can still be useful, but no
+live state may be inferred from static or historical evidence. No external
+UDP socket is part of the current MCP startup contract.
 
 ## First calls
 
-For live graph/device work, begin with:
+For a live session, begin with:
 
 ```text
-get_grid_capabilities
-get_selected_device_state
+get_grid_capabilities {}
+get_selected_device_state {}
+grid_song_state {}
 ```
 
-If the capability response reports `graph_available: false`, do not call graph
-inspection or mutation tools. Selected-device inspection and exposed-control
-operations may still be available.
+Call `get_grid_graph` and `grid_analyze` only when the capability response
+reports a supported graph for the selected device. A false `graph_available`
+can coexist with usable public selected-device controls.
 
-For device edits, inspect `grid_list_devices` (16-sibling window, check
-`window_complete`), then pass its fresh `selection_token` as required
-`expected_selection_token` to `grid_insert_device` or `grid_remove_device`.
-Insertion supports `before`/`after`/`start`/`end`/`replace`; authorization is
-required. Destructive `grid_clear_graph` instead requires a reviewed graph
-`expected_revision` and authorization.
+For device edits, inspect `grid_list_devices` and its bounded-window metadata,
+then pass its fresh non-null `selection_token` as `expected_selection_token` to
+`grid_insert_device` or `grid_remove_device`. For graph edits, read the fresh
+`expected_revision` and authorize one operation at a time. For transport,
+track, and mix writes, use the current project token/mix revision and verify
+with a fresh read-back.
 
-For offline music, use `grid_track_plan` or `grid_track_start`, review/revise and
-export. For native delivery/loop control/transport/track state, begin with
-`grid_song_state` and its exact project token. Use `grid_inspect_arranger` per
-role, disable enabled loops for linear scores with `grid_set_clip_loop`, then
-re-inspect flags, source counts/spans and clip geometry before listening.
-For static installed DSP evidence, begin with
-`grid_nitro_status` and `search_grid_nitro`; readable catalog names do not prove
-decryption or live graph access.
+For offline music, use `grid_track_plan` or `grid_track_start`, review/revise,
+and export a Type-1 MIDI artifact plus manifest. For audio files, use
+`grid_audio_analyze` or `grid_audio_compare`; these do not capture or render
+from Bitwig.
 
 ## Reference pages
 
 - [Workflow playbook](workflows.md): safe end-to-end tool sequences and completion evidence.
-- [Tool reference](tools.md): MCP names, arguments, and mutation classes.
-- [Data and safety](models.md): snapshots, identities, ranges, and revisions.
-- [Protocol and lifecycle](protocol.md): transport and recovery invariants.
+- [Tool reference](tools.md): current MCP names, arguments, and mutation classes.
+- [Data and safety](models.md): identities, ranges, revisions, and recovery.
+- [Protocol and lifecycle](protocol.md): native protocol 4 and command semantics.
 - [Automation scripts](../scripting.md): direct bridge use without MCP.

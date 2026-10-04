@@ -54,6 +54,8 @@ a:hover { color: var(--ivory); text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 ::selection { background: var(--amber); color: var(--black); }
 [id] { scroll-margin-block-start: 1.5rem; }
+.skip-link { position: fixed; inset-block-start: 0.75rem; inset-inline-start: 1rem; z-index: 10; padding: 0.6rem 1rem; background: var(--amber); color: var(--black); transform: translateY(-200%); font-weight: 700; }
+.skip-link:focus { transform: translateY(0); color: var(--black); }
 
 /* ---- Header: wordmark line rides the top baseline ---- */
 .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; min-height: 5.5rem; padding-block: 1rem; border-block-end: 1px solid var(--rule-strong); }
@@ -71,6 +73,7 @@ a:hover { color: var(--ivory); text-decoration-thickness: 2px; }
 .docs-search-button { min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--rule-strong); background: transparent; color: var(--silver); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .docs-search-button:hover { background: var(--dust-2); color: var(--amber); border-color: var(--amber); }
 .docs-search-button[hidden] { display: none; }
+.docs-search-button kbd { margin-inline-start: 0.65rem; color: var(--silver); font-size: 0.75rem; }
 
 /* ---- Reading layout: one depth stack, no boxes ---- */
 .reading-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; margin-block: 2.5rem 4rem; }
@@ -79,16 +82,16 @@ a:hover { color: var(--ivory); text-decoration-thickness: 2px; }
 .menu, .toc { margin: 0; padding: 0; list-style: none; }
 .global-navigation { margin-block-start: 1.5rem; }
 .page-contents + .global-navigation { margin-block-start: 1.5rem; padding-block-start: 1.25rem; border-block-start: 1px solid var(--rule); }
-.menu a { display: flex; align-items: center; min-height: 40px; padding: 0.35rem 0.5rem; color: var(--silver); text-decoration: none; line-height: 1.4; overflow-wrap: anywhere; }
+.menu a { display: flex; align-items: center; min-height: 44px; padding: 0.35rem 0.5rem; color: var(--silver); text-decoration: none; line-height: 1.4; overflow-wrap: anywhere; }
 .menu a:hover { color: var(--amber); }
 .menu [aria-current="page"] { color: var(--amber); font-weight: 600; }
 .menu [aria-current="page"]::after { content: "▮"; flex: none; margin-inline-start: auto; font-size: 0.6em; }
-.nav-group > summary { min-height: 40px; display: flex; align-items: center; color: var(--ash); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+.nav-group > summary { min-height: 44px; display: flex; align-items: center; color: var(--ash); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
 .nav-group > summary:hover { color: var(--ivory); }
 .nav-group .menu { padding-inline-start: 0.35rem; }
 .nav-group[open] { margin-block-end: 0.5rem; }
 
-.toc a { display: block; padding-block: 0.3rem; color: var(--silver); text-decoration: none; line-height: 1.45; overflow-wrap: anywhere; }
+.toc a { display: flex; align-items: center; min-height: 44px; padding-block: 0.3rem; color: var(--silver); text-decoration: none; line-height: 1.45; overflow-wrap: anywhere; }
 .toc a:hover { color: var(--amber); }
 .toc-level-3 { padding-inline-start: 0.75rem; font-size: 0.95em; }
 .mobile-menu, .mobile-contents { display: none; }
@@ -104,7 +107,11 @@ h1 { margin: 0; display: flex; align-items: baseline; gap: 0.35em; font-size: cl
 .caret { display: inline-block; width: 0.5em; height: 0.16em; background: var(--amber); }
 .prose { min-width: 0; overflow-wrap: anywhere; }
 .prose > :first-child { margin-block-start: 0; }
-.prose p { margin: 0 0 1.15rem; color: var(--ivory); }
+.prose p { max-width: 72ch; margin: 0 0 1.15rem; color: var(--ivory); }
+.prose > ul, .prose > ol, .prose > blockquote { max-width: 72ch; }
+.prose h3 code { background: none; padding: 0; font-family: var(--mono); font-size: 1em; }
+.tool-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.2rem 1.5rem; margin-block: 1rem 2rem; }
+.tool-index a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; padding-block: 0.35rem; }
 .prose h2 { margin: 2.75rem 0 0.9rem; padding-block-start: 1.1rem; border-block-start: 1px solid var(--rule); font-size: 1.3rem; font-weight: 700; line-height: 1.4; letter-spacing: 0.02em; }
 .prose h3 { margin: 1.9rem 0 0.7rem; font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
 .prose h4 { margin: 1.6rem 0 0.6rem; font-size: 0.95rem; font-weight: 400; color: var(--amber); }
@@ -121,8 +128,8 @@ code, pre, kbd, samp { font-family: var(--mono); }
 .prose pre code { display: block; padding: 0; background: none; color: inherit; font-size: inherit; overflow-wrap: normal; }
 .prose pre code.pyg-highlight, .prose code.pyg-highlight { background: none; padding: 0; }
 
-/* Depth grammar for syntax: ash baseline, ivory emphasis, amber signal, cyan aux. */
-.pyg-c, .pyg-c1, .pyg-c2, .pyg-ch, .pyg-cm, .pyg-cp, .pyg-cpf, .pyg-cs { color: var(--ash); font-style: normal; }
+/* Syntax depth: silver comments, ivory emphasis, amber signal, cyan auxiliary. */
+.pyg-c, .pyg-c1, .pyg-c2, .pyg-ch, .pyg-cm, .pyg-cp, .pyg-cpf, .pyg-cs { color: var(--silver); font-style: normal; }
 .pyg-k, .pyg-kc, .pyg-kd, .pyg-kn, .pyg-kp, .pyg-kr, .pyg-kv, .pyg-o { color: var(--ivory); font-weight: 700; }
 .pyg-nf, .pyg-fm, .pyg-m { color: var(--caret); }
 .pyg-s, .pyg-s1, .pyg-s2, .pyg-sa, .pyg-sb, .pyg-sc, .pyg-sd, .pyg-se, .pyg-sh, .pyg-si, .pyg-sx, .pyg-sr, .pyg-ss, .pyg-su, .pyg-si { color: var(--amber); }
@@ -144,7 +151,7 @@ code, pre, kbd, samp { font-family: var(--mono); }
 .prose blockquote p:last-child { margin-block-end: 0; }
 .prose img { max-width: 100%; height: auto; }
 .prose details { margin-block: 1rem; padding-block: 0.2rem; border-block: 1px solid var(--rule); }
-.prose details > summary { color: var(--amber); cursor: pointer; }
+.prose details > summary { min-height: 44px; padding-block: 0.5rem; color: var(--amber); cursor: pointer; }
 .prose details[open] { padding-block-end: 0.8rem; }
 .prose details > :last-child { margin-block-end: 0; }
 
@@ -173,7 +180,7 @@ code, pre, kbd, samp { font-family: var(--mono); }
 .docs-search-heading form { flex: none; margin: 0; }
 .docs-search-label { display: block; margin-block-end: 0.4rem; color: var(--silver); font-size: 0.8rem; }
 .docs-search-input { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 0.6rem 0.7rem; border: 1px solid var(--rule-strong); background: var(--black); color: var(--ivory); font: 400 1rem/1.5 var(--mono); }
-.docs-search-help, .docs-search-status { margin: 0.75rem 0 0; color: var(--ash); font-size: 0.78rem; line-height: 1.5; }
+.docs-search-help, .docs-search-status { margin: 0.75rem 0 0; color: var(--silver); font-size: 0.78rem; line-height: 1.5; }
 .docs-search-status { margin-block-start: 1.25rem; color: var(--silver); font-variant-numeric: tabular-nums; }
 .docs-search-results { margin: 0.75rem 0 0; padding: 0; list-style: none; }
 .docs-search-results:empty { margin: 0; }

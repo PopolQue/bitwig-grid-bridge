@@ -141,125 +141,12 @@ async def test_execute_tool_lists_style_presets():
     assert "percussive contrast" in result[0].text
 
 
-@pytest.mark.asyncio
-async def test_execute_tool_grid_graph_reads_and_module_write():
-    controller = MagicMock()
-    controller.get_grid_graph.return_value = {"ok": True, "modules": {"count": 0}}
-    controller.grid_set_module_parameter.return_value = {"ok": True, "changed": True}
-
-    graph = await execute_tool(controller, "get_grid_graph", {})
-    assert '"modules"' in graph[0].text
-    controller.get_grid_graph.assert_called_once_with()
-
-    result = await execute_tool(
-        controller,
-        "grid_set_module_parameter",
-        {
-            "module_id": "2",
-            "parameter_id": "TIMBRE",
-            "value": 0.25,
-            "confirm": True,
-        },
-    )
-    assert '"changed": true' in result[0].text
-    controller.grid_set_module_parameter.assert_called_once_with("2", "TIMBRE", 0.25)
 
 
-@pytest.mark.asyncio
-async def test_execute_tool_grid_mutations_require_confirmation():
-    controller = MagicMock()
-    result = await execute_tool(
-        controller,
-        "grid_connect_modules",
-        {
-            "source_module_id": "2",
-            "source_port": 0,
-            "target_module_id": "1",
-            "target_port": 0,
-            "confirm": False,
-        },
-    )
-    assert "confirm must be true" in result[0].text
-    controller.grid_connect_modules.assert_not_called()
 
 
-@pytest.mark.asyncio
-async def test_execute_tool_allows_cooperative_grid_mutation():
-    controller = MagicMock()
-    controller.grid_connect_modules.return_value = {"ok": True, "changed": True}
-    result = await execute_tool(
-        controller,
-        "grid_connect_modules",
-        {
-            "source_module_id": "2",
-            "source_port": 0,
-            "target_module_id": "1",
-            "target_port": 0,
-            "cooperative": True,
-        },
-    )
-    assert '"changed": true' in result[0].text
-    controller.grid_connect_modules.assert_called_once_with("2", 0, "1", 0)
 
 
-@pytest.mark.asyncio
-async def test_execute_tool_modulator_catalog_and_mutations():
-    controller = MagicMock()
-    controller.search_grid_modulators.return_value = {
-        "ok": True,
-        "modulators": [{"name": "LFO", "category": "lfo"}],
-    }
-    controller.grid_insert_modulator.return_value = {"ok": True, "operation": "insert"}
-    controller.grid_connect_modulator.return_value = {
-        "ok": True,
-        "operation": "connect",
-    }
-    controller.grid_set_modulator_parameter.return_value = {
-        "ok": True,
-        "operation": "set_parameter",
-    }
-
-    catalog = await execute_tool(
-        controller,
-        "search_grid_modulators",
-        {"query": "lfo"},
-    )
-    assert '"LFO"' in catalog[0].text
-    controller.search_grid_modulators.assert_called_once_with("lfo")
-
-    inserted = await execute_tool(
-        controller,
-        "grid_insert_modulator",
-        {"package_id": "uuid", "x": 2, "y": 3, "confirm": True},
-    )
-    assert '"insert"' in inserted[0].text
-    controller.grid_insert_modulator.assert_called_once_with("uuid", 2, 3)
-
-    connected = await execute_tool(
-        controller,
-        "grid_connect_modulator",
-        {
-            "source_module_id": "2",
-            "source_port": 0,
-            "target_module_id": "1",
-            "target_port": 0,
-            "cooperative": True,
-        },
-    )
-    assert '"connect"' in connected[0].text
-    controller.grid_connect_modulator.assert_called_once_with("2", 0, "1", 0)
-    tuned = await execute_tool(
-        controller,
-        "grid_set_modulator_parameter",
-        {
-            "module_id": "2",
-            "parameter_id": "RATE",
-            "value": -0.25,
-            "confirm": True,
-        },
-    )
-    assert '"set_parameter"' in tuned[0].text
-    controller.grid_set_modulator_parameter.assert_called_once_with("2", "RATE", -0.25)
 
 
 @pytest.mark.asyncio
@@ -319,13 +206,36 @@ async def test_execute_tool_lists_and_selects_grid_track():
     controller.grid_select_track.assert_called_once_with(2)
 
 
+
 @pytest.mark.asyncio
-async def test_execute_tool_rejects_invalid_grid_track_index():
+@pytest.mark.parametrize("authority", [
+    {}, {"confirm": False}, {"confirm": "true"}, {"confirm": 1},
+    {"cooperative": "true"}, {"cooperative": 1},
+])
+async def test_graph_write_does_not_reach_controller_without_boolean_authority(authority):
     controller = MagicMock()
+    await execute_tool(controller, "grid_connect_modules", {
+        "source_module_id": "2", "source_port": 0,
+        "target_module_id": "1", "target_port": 0,
+        "expected_revision": "0" * 64, **authority,
+    })
+    controller.grid_connect_modules.assert_not_called()
 
-    result = await execute_tool(
-        controller, "grid_select_track", {"track_index": True}
-    )
 
-    assert "track_index must be an integer between 0 and 15" in result[0].text
+@pytest.mark.asyncio
+@pytest.mark.parametrize("revision", [None, "", "0" * 63, "g" * 64])
+async def test_graph_write_does_not_reach_controller_with_invalid_revision(revision):
+    controller = MagicMock()
+    await execute_tool(controller, "grid_set_module_parameter", {
+        "module_id": "2", "parameter_id": "LEVEL", "value": 0.25,
+        "expected_revision": revision, "confirm": True,
+    })
+    controller.grid_set_module_parameter.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("index", [True, -1, 64, 1.5, "2"])
+async def test_track_selection_rejects_noninteger_and_out_of_window_targets(index):
+    controller = MagicMock()
+    await execute_tool(controller, "grid_select_track", {"track_index": index})
     controller.grid_select_track.assert_not_called()

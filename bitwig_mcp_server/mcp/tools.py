@@ -4,14 +4,25 @@ Bitwig MCP Tools
 This module provides MCP tools for controlling Bitwig Studio.
 """
 
+import asyncio
 import json
 import logging
 import math
+import re
 from typing import Any
 
 from mcp.types import TextContent, Tool
 
 from bitwig_mcp_server.osc.controller import BitwigOSCController
+from bitwig_mcp_server import grid_audio, grid_composition, grid_patch
+from bitwig_mcp_server.mcp import host_tools
+
+_FEATURES = (host_tools, grid_patch, grid_composition, grid_audio)
+_GUARDED_GRID_WRITES = frozenset({
+    "grid_insert_module", "grid_insert_modulator", "grid_set_module_parameter",
+    "grid_set_modulator_parameter", "grid_connect_modules", "grid_connect_modulator",
+    "grid_disconnect_module",
+})
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -28,7 +39,7 @@ def get_bitwig_tools() -> list[Tool]:
     Returns:
         List of Tool objects
     """
-    return [
+    tools = [
         Tool(
             name="get_selected_device_state",
             description=(
@@ -390,24 +401,6 @@ def get_bitwig_tools() -> list[Tool]:
             },
         ),
         Tool(
-            name="grid_insert_device",
-            description=(
-                "Insert one known Bitwig device by UUID at the selected device. "
-                "This mutates the project and requires confirmation unless the "
-                "prompt or active skill explicitly requests cooperative work."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "position": {"type": "string", "enum": ["before", "after"]},
-                    "device_id": {"type": "string"},
-                    "confirm": {"type": "boolean"},
-                    "cooperative": {"type": "boolean"},
-                },
-                "required": ["position", "device_id"],
-            },
-        ),
-        Tool(
             name="grid_project_undo",
             description="Undo the latest Bitwig host operation through the Grid bridge.",
             inputSchema={"type": "object", "properties": {}},
@@ -449,7 +442,7 @@ def get_bitwig_tools() -> list[Tool]:
                     "track_index": {
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 15,
+                        "maximum": 63,
                     }
                 },
                 "required": ["track_index"],
@@ -502,6 +495,16 @@ def get_bitwig_tools() -> list[Tool]:
         ),
 
     ]
+    for tool in tools:
+        if tool.name in _GUARDED_GRID_WRITES:
+            tool.inputSchema["properties"]["expected_revision"] = {
+                "type": "string", "pattern": "^[0-9a-f]{64}$",
+                "description": "Exact revision returned by the reviewed live graph.",
+            }
+            tool.inputSchema["required"].append("expected_revision")
+    for feature in _FEATURES:
+        tools.extend(feature.get_tools())
+    return tools
 
 async def execute_tool(
     controller: BitwigOSCController, name: str, arguments: dict[str, Any]
@@ -520,6 +523,14 @@ async def execute_tool(
         ValueError: If tool name is unknown or arguments are invalid
     """
     try:
+        if name in _GUARDED_GRID_WRITES:
+            revision = arguments.get("expected_revision")
+            if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
+                raise ValueError("expected_revision must be the reviewed 64-hex graph revision")
+        for feature in _FEATURES:
+            if name in feature.TOOL_NAMES:
+                result = await asyncio.to_thread(feature.execute, controller, name, arguments)
+                return [TextContent(type="text", text=json.dumps(result, sort_keys=True, allow_nan=False))]
         if name == "get_selected_device_state":
             state = controller.get_selected_device_state()
             return [TextContent(type="text", text=json.dumps(state, sort_keys=True))]
@@ -577,7 +588,7 @@ async def execute_tool(
                 raise ValueError("x must be an integer between -4096 and 4096")
             if isinstance(y, bool) or not isinstance(y, int) or not -4096 <= y <= 4096:
                 raise ValueError("y must be an integer between -4096 and 4096")
-            result = controller.grid_insert_modulator(package_id, x, y)
+            result = controller.grid_insert_modulator(package_id, x, y, arguments["expected_revision"])
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
         elif name == "grid_connect_modulator":
@@ -610,6 +621,7 @@ async def execute_tool(
                 source_port,
                 target_module_id,
                 target_port,
+                arguments["expected_revision"],
             )
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
         elif name == "grid_set_modulator_parameter":
@@ -634,7 +646,7 @@ async def execute_tool(
             else:
                 raise ValueError("value must be a boolean or number")
             result = controller.grid_set_modulator_parameter(
-                module_id, parameter_id, normalized_value
+                module_id, parameter_id, normalized_value, arguments["expected_revision"]
             )
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
@@ -652,7 +664,7 @@ async def execute_tool(
                 raise ValueError("x must be an integer between -4096 and 4096")
             if isinstance(y, bool) or not isinstance(y, int) or not -4096 <= y <= 4096:
                 raise ValueError("y must be an integer between -4096 and 4096")
-            result = controller.grid_insert_module(package_id, x, y)
+            result = controller.grid_insert_module(package_id, x, y, arguments["expected_revision"])
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
         elif name == "grid_set_module_parameter":
@@ -676,7 +688,7 @@ async def execute_tool(
             else:
                 raise ValueError("value must be a boolean or number")
             result = controller.grid_set_module_parameter(
-                module_id, parameter_id, normalized_value
+                module_id, parameter_id, normalized_value, arguments["expected_revision"]
             )
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
@@ -706,7 +718,7 @@ async def execute_tool(
             ):
                 raise ValueError("target_port must be a non-negative integer")
             result = controller.grid_connect_modules(
-                source_module_id, source_port, target_module_id, target_port
+                source_module_id, source_port, target_module_id, target_port, arguments["expected_revision"]
             )
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
@@ -725,7 +737,9 @@ async def execute_tool(
                 or target_port < 0
             ):
                 raise ValueError("target_port must be a non-negative integer")
-            result = controller.grid_disconnect_module(target_module_id, target_port)
+            result = controller.grid_disconnect_module(
+                target_module_id, target_port, arguments["expected_revision"]
+            )
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
         elif name == "grid_list_style_presets":
@@ -790,19 +804,6 @@ async def execute_tool(
                 result = manager.undo(controller, arguments.get("session_id", ""))
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
-        elif name == "grid_insert_device":
-            if not _mutation_is_authorized(arguments):
-                raise ValueError(
-                    "confirm must be true unless cooperative work is authorized"
-                )
-            position = arguments.get("position")
-            device_id = arguments.get("device_id")
-            if position not in {"before", "after"}:
-                raise ValueError("position must be before or after")
-            if not isinstance(device_id, str) or not device_id.strip():
-                raise ValueError("device_id must be a non-empty UUID string")
-            result = controller.grid_insert_device(position, device_id)
-            return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 
         elif name == "grid_project_undo":
             result = controller.grid_undo()
@@ -828,9 +829,9 @@ async def execute_tool(
             if (
                 isinstance(track_index, bool)
                 or not isinstance(track_index, int)
-                or not 0 <= track_index <= 15
+                or not 0 <= track_index <= 63
             ):
-                raise ValueError("track_index must be an integer between 0 and 15")
+                raise ValueError("track_index must be an integer between 0 and 63")
             result = controller.grid_select_track(track_index)
             return [TextContent(type="text", text=json.dumps(result, sort_keys=True))]
 

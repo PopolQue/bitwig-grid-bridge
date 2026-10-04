@@ -83,8 +83,9 @@ modulation y=4–5, secondary voices y=7.
 - **Flow figures** (`parse_flow`/`render_flow_svg`): mermaid → static layered
   SVG (`.bridge-flow`, boxes `--dust-2`, labels mono 11px, edge labels amber
   10px); caption marks it a static projection.
-- **Syntax depth grammar**: comments ash → keywords ivory bold → functions
-  caret → strings amber → names/types cyan. No rainbow.
+- **Syntax depth grammar**: comments silver → keywords ivory bold → functions
+  caret → strings amber → names/types cyan. Silver keeps comments above AA
+  contrast on code-block backgrounds; ash remains page furniture. No rainbow.
 - **Search dialog**: single `<dialog>`, amber focus ring, all-words filter,
   Enter opens first result.
 - **Nav**: sidebar TOC + grouped docs menu; `aria-current="page"` with amber

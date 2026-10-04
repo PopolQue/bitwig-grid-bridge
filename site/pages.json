@@ -15,5 +15,6 @@
   {"source": "docs/agent/protocol.md", "slug": "agent/protocol", "title": "Protocol and lifecycle", "group": "Reference"},
   {"source": "docs/grid-device-inventory.md", "slug": "grid-device-inventory", "title": "Grid device inventory", "group": "Reference"},
   {"source": "docs/grid-modulator-catalog.md", "slug": "grid-modulator-catalog", "title": "Modulator catalog", "group": "Reference"},
+  {"source": "docs/release-0.2.1.md", "slug": "release-0-2-1", "title": "Version 0.2.1", "group": "Release"},
   {"source": "docs/release-0.2.0.md", "slug": "release-0-2-0", "title": "Version 0.2.0", "group": "Release"}
 ]

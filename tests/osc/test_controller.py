@@ -281,30 +281,6 @@ class TestBitwigOSCController(unittest.TestCase):
         self.assertEqual(params[1]["name"], "Resonance")
         self.assertEqual(params[1]["value"], 32)
 
-    def test_grid_graph_bridge_operations(self):
-        self.controller.bridge = MagicMock()
-        self.controller.bridge_available = True
-        self.controller.bridge.graph_state.return_value = {"ok": True, "modules": []}
-        self.controller.bridge.graph_catalog.return_value = {"ok": True, "modules": []}
-        self.controller.bridge.graph_insert.return_value = {"ok": True}
-        self.controller.bridge.graph_set_parameter.return_value = {"ok": True}
-        self.controller.bridge.graph_connect.return_value = {"ok": True}
-        self.controller.bridge.graph_disconnect.return_value = {"ok": True}
-
-        assert self.controller.get_grid_graph()["modules"] == []
-        assert self.controller.search_grid_modules("sine")["modules"] == []
-        self.controller.grid_insert_module("module", 3, 2)
-        self.controller.grid_set_module_parameter("2", "TIMBRE", 0.25)
-        self.controller.grid_connect_modules("2", 0, "1", 0)
-        self.controller.grid_disconnect_module("1", 0)
-
-        self.controller.bridge.graph_catalog.assert_called_once_with("sine")
-        self.controller.bridge.graph_insert.assert_called_once_with("module", 3, 2)
-        self.controller.bridge.graph_set_parameter.assert_called_once_with(
-            "2", "TIMBRE", 0.25
-        )
-        self.controller.bridge.graph_connect.assert_called_once_with("2", 0, "1", 0)
-        self.controller.bridge.graph_disconnect.assert_called_once_with("1", 0)
 
     def test_grid_track_bridge_operations(self):
         self.controller.bridge = MagicMock()

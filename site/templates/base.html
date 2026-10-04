@@ -14,13 +14,14 @@
   <link rel="stylesheet" href="{{ asset_base }}/docs.css">
 </head>
 <body{% if page.slug == "" %} class="home-page"{% endif %}>
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="wordmark" href="{{ site_root }}" aria-label="Bitwig Grid Bridge documentation home">
       <img class="brand-mark" src="{{ asset_base }}/bridge-logo.svg" width="128" height="72" alt="">
       <span class="brand-name">Bitwig Grid Bridge <span class="brand-description">Documentation</span></span>
     </a>
     <nav class="header-links" aria-label="Project">
-      <button id="docs-search-open" class="docs-search-button" type="button" aria-haspopup="dialog" aria-controls="docs-search-dialog" aria-keyshortcuts="Control+k Meta+k" hidden>Search</button>
+      <button id="docs-search-open" class="docs-search-button" type="button" aria-haspopup="dialog" aria-controls="docs-search-dialog" aria-keyshortcuts="Control+k Meta+k" hidden>Search <kbd id="docs-search-shortcut" aria-hidden="true">Ctrl K</kbd></button>
       <a class="repository-link" href="{{ site.repository_url }}" aria-label="Repository on GitHub" title="Repository on GitHub"><img src="{{ asset_base }}/github-mark.svg" width="22" height="22" alt=""></a>
     </nav>
   </header>

@@ -66,18 +66,17 @@ transport, clips, and audible result.
    `TEXTURE`.
 6. Keep the master level conservative while designing.
 
-This walkthrough deliberately authors its short clips in Bitwig's UI. For a
-deterministic full-length arrangement, use the [song composition and reviewed
-delivery workflow](workflows.md#compose-and-deliver-a-complete-song) instead.
-`grid_song_transport` can explicitly set tempo/meter with a fresh project token;
-native import removes tempo/meter metadata and does not set them implicitly.
-This is not a general raw-MIDI sanitizer or arbitrary in-place clip-note editor.
-Inspect each imported role with `grid_inspect_arranger`; for linear scores use
-guarded `grid_set_clip_loop` to disable loops, then re-inspect flags, source
-counts/spans and geometry. Source summaries do not expand loops or prove audio.
-Inspect role devices and replace unintended import-created Organ instruments
-with a fresh `expected_selection_token` and authorization rather than stacking
-voices. Arranger/device verification and listening remain separate.
+This walkthrough deliberately authors its short clips in Bitwig's own
+workflow. For an offline deterministic score, use the
+[composition and export workflow](agent/workflows.md#9-offline-composition-and-export).
+That workflow exports Type-1 MIDI and a digest-bound manifest; it does not
+import notes, create instruments, realize voices, render audio, or save a
+Bitwig project.
+`grid_song_transport` can explicitly set tempo/meter with a fresh project
+token. For native work, inspect current public state and capabilities, then
+use guarded track, mix, device, shaping, or graph tools. Every submitted host
+write needs a fresh read-back. Arranger note/clip/automation editing and
+project delivery remain outside this bridge contract.
 
 ## 1. Establish the rhythm spine
 

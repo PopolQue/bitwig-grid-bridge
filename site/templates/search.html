@@ -15,6 +15,11 @@
 <script id="docs-search-script" data-page-slug="{{ page.slug }}">
 (() => {
   "use strict";
+  document.querySelector(".skip-link")?.addEventListener("click", () => {
+    document.getElementById("content").focus({ preventScroll: true });
+  });
+  const shortcut = document.getElementById("docs-search-shortcut");
+  if (shortcut && /Mac|iPhone|iPad/.test(navigator.platform)) shortcut.textContent = "⌘ K";
 
   function revealFragment(hash = window.location.hash, scroll = false) {
     if (!hash) return;

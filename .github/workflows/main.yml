@@ -146,5 +146,6 @@ jobs:
             release/bitwig-grid-bridge-*.zip \
             dist/bitwig_grid_bridge-* \
             --generate-notes \
+            --notes-file "docs/release-${GITHUB_REF_NAME#v}.md" \
             --title "Bitwig Grid Bridge ${GITHUB_REF_NAME#v}" \
             --verify-tag

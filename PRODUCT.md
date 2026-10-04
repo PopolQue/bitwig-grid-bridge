@@ -17,8 +17,9 @@ and minifies. Hosted on GitHub Pages. This stack was specified by the user's req
 ## Users
 
 Primary users are electronic-music producers using Bitwig Studio 6.1.1 with the
-Bitwig Grid Bridge — a local MCP server/extension exposing ~90 tools for inspecting
-and driving Bitwig Grids deterministically. They are hobbyists and semi-professionals
+Bitwig Grid Bridge — a local MCP server/extension whose current source registers
+57 tools for inspecting and shaping Bitwig Grids, guarded public host controls,
+and bounded offline artifacts. They are hobbyists and semi-professionals
 building techno and electronic music with AI orchestration (Codex/CritX). They read
 documentation mid-session, often on a second screen while their DAW is open, looking
 for a specific tool contract, argument range, or safety rule. Secondary audience:
@@ -27,15 +28,16 @@ exact schemas, precedence, and stop conditions.
 
 ## Product Purpose
 
-Document the bridge's tool contracts and workflows so a producer can go from a
-musical brief to a saved, verified Bitwig project without ambiguous mutation:
-observe → preview → review → apply → verify, with native undo and stop conditions.
+Document the bridge's current tool contracts and workflows so a producer can
+observe, preview, authorize, apply, and read back a native change, or export a
+bounded offline artifact without confusing it with a saved Bitwig project:
+observe → preview → review → apply → verify, with explicit stop conditions.
 
 ## Positioning
 
-The only inspectable, gate-guarded Bitwig automation toolkit: every mutation is
-previewed, revision-guarded, and verifiable by read-back — the docs must teach the
-same discipline the product enforces in the DAW (preview-first, stops on ambiguity).
+The inspectable, gate-guarded Bitwig automation toolkit: every graph mutation is
+revision-guarded and every public host mutation is token-guarded, with read-back
+and stop conditions taught as part of the product contract.
 
 ## Operating Context
 

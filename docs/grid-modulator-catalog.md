@@ -1,29 +1,40 @@
 # Grid modulator catalog
 
-The bridge exposes a semantic catalog of modulation-capable Grid packages through
-`search_grid_modulators`. The catalog is built from Bitwig's current package
-registry at request time; unavailable packages are never advertised or inserted.
-The persisted inventory is a reference snapshot, while the bridge response is
-authoritative for the selected Bitwig installation.
+The bridge exposes a semantic catalog of modulation-capable Grid packages
+through `search_grid_modulators`. The catalog is built from Bitwig's current
+package registry at request time; unavailable packages are never advertised or
+inserted. Any persisted or decoded inventory is a historical reference snapshot,
+not current live acceptance. The response from the running selected Bitwig
+installation is authoritative.
 
 ## Workflow
 
-1. Call `get_grid_capabilities` and confirm `graph_available: true`.
+1. Call `get_grid_capabilities` and confirm the selected runtime reports
+   `graph_available: true` and the required catalog/insertion/parameter/
+   connection/revision capabilities.
 2. Call `search_grid_modulators` with an empty query or a category/name query.
-3. Insert a returned `package_id` with `grid_insert_modulator`.
-4. Re-read `get_grid_graph` and use its exact `instance_id` values.
-5. Tune the inserted module with `grid_set_modulator_parameter`, using the
-   native `range` or `options` returned by the live graph.
-6. Connect its exact output port to a Grid input with `grid_connect_modulator`.
-7. Re-read `get_grid_graph` and verify the connection and parameter values.
+3. Read `get_grid_graph` immediately before each mutation and retain its graph
+   ID and exact 64-hex native `revision`.
+4. Insert a returned `package_id` with `grid_insert_modulator`, carrying that
+   `expected_revision` and `confirm: true` (or explicitly cooperative
+   authorization).
+5. Re-read `get_grid_graph` and use its exact native `instance_id` values.
+6. Tune the inserted module with `grid_set_modulator_parameter`, using the
+   native `range` or `options` returned by the live graph and the fresh graph
+   revision.
+7. Connect its exact output port to a Grid input with
+   `grid_connect_modulator`, again guarding the current revision.
+8. Re-read `get_grid_graph` and verify the connection and parameter values.
 
-Every mutation requires `confirm: true`, unless the active operation is
-explicitly cooperative. Insertion does not auto-connect a module: leaving a
-new modulator unconnected preserves existing routing.
+Insertion does not auto-connect a module: leaving a new modulator unconnected
+preserves existing routing. Coordinates are bounded to -4096..4096. Match
+exact parameter IDs and enum backing values, not display-label indexes.
 
-Pass the reviewed graph's `expected_revision` to each direct mutation and obtain
-a fresh revision afterward. Match exact parameter IDs and enum backing values,
-not label indexes. The 0.2.0 native bindings support exactly Bitwig 6.1.1/API 25.
+The repaired private bindings target Bitwig 6.1.1 with public API 25. A graph
+revision is checked at native submission; a stale revision rejects the edit.
+The MCP `grid_resolve_parameter_value` read resolves an exact display value
+through the current parameter definition before a separate guarded set. It
+requires the current graph revision and does not mutate the parameter.
 
 ## Catalog roles
 
@@ -41,15 +52,13 @@ not label indexes. The 0.2.0 native bindings support exactly Bitwig 6.1.1/API 25
 | `utility` | Stable values and modulation range helpers | Constant, Value, Value Scaler |
 | `output` | Expose a Grid signal as a Poly Grid modulation source | Modulator Out |
 
-The current live installation returned **50** semantic modulation-capable
-packages. This list is intentionally dynamic: package availability and names
-come from Bitwig's runtime catalog, while role classification and guidance are
-bridge metadata. Use `search_grid_modulators` as the authority rather than
-assuming this count remains stable across Bitwig versions.
+A historical decoded reference contained 50 semantic modulation-capable
+entries. That count is not a current capability assertion and can vary by
+Bitwig installation/version. Use `search_grid_modulators` for the live catalog.
 
 Parameter writes use Bitwig's native base-value channel, not the transient
 modulation/gesture channel. Numeric values may be signed when the live `range`
-allows it; integer controls require whole-number option values.
+allows them; integer controls require whole-number option values.
 
 ## Tuning patterns
 
@@ -64,14 +73,13 @@ allows it; integer controls require whole-number option values.
 - **Modulator Out:** connect a control signal to `IN`; this is a sink and has no
   output port to route onward.
 
-These names are tuning examples, not substitutes for the live parameter record.
-For editable continuous envelope/rate controls, use
-`grid_resolve_parameter_value` to translate compatible musical-unit displays
-through Bitwig's own scale. Review its `value`/`revision`, write guarded, then
-read actual value/display. TIMEBASE quarter→eighth→undo was verified natively;
-other options still require their own live backing values and read-back.
+These names are tuning examples, not substitutes for the live parameter
+record. Use its native range or actual enum backing value, resolve a display
+label with `grid_resolve_parameter_value` when useful, then perform a separate
+revision-guarded write and read back the value/display.
 
 Use native Grid module connections for module-to-module modulation. The
 semantic modulator connection command only accepts a source whose package is in
 the live modulator catalog; generic `grid_connect_modules` remains available
-for other graph topology work.
+for other graph topology work. A topology read-back does not prove audible
+sound quality.

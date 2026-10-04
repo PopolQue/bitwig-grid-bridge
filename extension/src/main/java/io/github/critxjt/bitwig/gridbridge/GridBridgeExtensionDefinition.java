@@ -20,7 +20,7 @@ public final class GridBridgeExtensionDefinition extends ControllerExtensionDefi
     public String getAuthor() { return "critx-jt"; }
 
     @Override
-    public String getVersion() { return "0.2.0"; }
+    public String getVersion() { return "0.2.1"; }
 
     @Override
     public UUID getId() { return ID; }
