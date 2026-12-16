@@ -6,7 +6,7 @@ MCP adapter adds JSON schemas, guarded authorization, preview sessions, offline
 composition, and audio-file analysis.
 
 The native endpoint reports protocol 4. Private graph operations are supported
-only for the version/signature-checked Bitwig Studio 6.1.1 runtime and remain
+only for the version/signature-checked Bitwig Studio 6.1.1, 6.1.4 and 6.2 Beta 1 runtimes and remain
 capability-gated. The source currently registers 57 MCP tools; inspect the
 running `tools/list` response rather than relying on a historical count.
 

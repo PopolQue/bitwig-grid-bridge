@@ -6,7 +6,7 @@ Get from an installed extension to a read-only live-device check without setting
 
 You need:
 
-- **Bitwig Studio 6.1.1** for the version-gated native Grid surface. The
+- **Bitwig Studio 6.1.1, 6.1.4 or 6.2 Beta 1** for the version-gated native Grid surface. The
   public bridge requires Controller API 25; see [compatibility](installation.md#requirements).
 - **Python 3.10 or newer** for the verification script. It uses the standard
   library; no `uv`, Python packages, or MCP client are needed for this check.
@@ -151,7 +151,7 @@ the values below are a **representative field checklist, not captured output**:
 Each `parameters` entry exposes the fields `index`, `exists`, `name`, `value`,
 and `display`. The selected `name` and `device_type` must describe the device
 currently selected in Bitwig; do not compare them with a fixed fixture name.
-The supported host is Bitwig 6.1.1, while `host_version` and `host_platform`
+The supported hosts are Bitwig 6.1.1, 6.1.4 and 6.2 Beta 1, while `host_version` and `host_platform`
 report what the running extension sees.
 
 **The connection is successful when all three responses contain `ok: true`, the

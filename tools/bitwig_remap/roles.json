@@ -1,0 +1,1139 @@
+{
+ "_comment": "Where each GridGraphAccess member role is invoked: runtime owner class and parameter descriptor, in that build's obfuscated names. Class roles (values that are class names) need no entry. remap.py --write-roles adds the entry for each newly mapped build.",
+ "versions": {
+  "6.1.1": {
+   "catalogMethod": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/YPS",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/packaging/core/YPS",
+     "params": "Ljava/util/UUID;LKVE;"
+    }
+   ],
+   "applicationAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/ERr",
+     "params": ""
+    }
+   ],
+   "resourceManager": [
+    {
+     "owner": "com/bitwig/flt/app/ERr",
+     "params": ""
+    }
+   ],
+   "graphAccessor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/fIY",
+     "params": ""
+    }
+   ],
+   "graphEdit": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/aXX",
+     "params": "Ljava/lang/String;IILcom/bitwig/base/async/xsv;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/aXX",
+     "params": "Lcom/bitwig/flt/document/core/master/device/gof;Ljava/util/Collection;IILcom/bitwig/base/async/xsv;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/aXX",
+     "params": "Ljava/util/List;"
+    }
+   ],
+   "connect": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/nqT",
+     "params": "LY1f;"
+    }
+   ],
+   "owner": [
+    {
+     "owner": "com/bitwig/ramona/core/OLV",
+     "params": "Ljava/lang/Class;"
+    }
+   ],
+   "graphModules": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/aXX",
+     "params": ""
+    }
+   ],
+   "id": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/nqT",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/glE",
+     "params": ""
+    },
+    {
+     "owner": "Y1f",
+     "params": ""
+    },
+    {
+     "owner": "lDA",
+     "params": ""
+    },
+    {
+     "owner": "vhD",
+     "params": ""
+    },
+    {
+     "owner": "wHf",
+     "params": ""
+    },
+    {
+     "owner": "fLb",
+     "params": ""
+    }
+   ],
+   "nativeId": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "x": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "y": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "outputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "inputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "parameters": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "moduleGraph": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "descriptor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
+   ],
+   "descriptorPackage": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cKZ",
+     "params": ""
+    }
+   ],
+   "descriptorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cKZ",
+     "params": ""
+    }
+   ],
+   "inputSource": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/nqT",
+     "params": ""
+    }
+   ],
+   "path": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/nqT",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/glE",
+     "params": ""
+    },
+    {
+     "owner": "lDA",
+     "params": ""
+    },
+    {
+     "owner": "vhD",
+     "params": ""
+    },
+    {
+     "owner": "wHf",
+     "params": ""
+    },
+    {
+     "owner": "fLb",
+     "params": ""
+    }
+   ],
+   "display": [
+    {
+     "owner": "lDA",
+     "params": ""
+    },
+    {
+     "owner": "vhD",
+     "params": ""
+    },
+    {
+     "owner": "wHf",
+     "params": ""
+    },
+    {
+     "owner": "fLb",
+     "params": ""
+    }
+   ],
+   "hostModulatorList": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/fIY",
+     "params": ""
+    }
+   ],
+   "hostModulatorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/HME",
+     "params": ""
+    }
+   ],
+   "hostModulatorMapping": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/HME",
+     "params": ""
+    }
+   ],
+   "hostMappingCount": [
+    {
+     "owner": "com/bitwig/ramona/core/rIZ",
+     "params": ""
+    }
+   ],
+   "hostMappingItems": [
+    {
+     "owner": "com/bitwig/ramona/core/rIZ",
+     "params": ""
+    }
+   ],
+   "parameterSetter": [
+    {
+     "owner": "lDA",
+     "params": "IDLDtT;"
+    },
+    {
+     "owner": "vhD",
+     "params": "IZLDtT;"
+    },
+    {
+     "owner": "wHf",
+     "params": "IILDtT;"
+    },
+    {
+     "owner": "fLb",
+     "params": "IILDtT;"
+    }
+   ],
+   "doubleGetter": [
+    {
+     "owner": "lDA",
+     "params": ""
+    }
+   ],
+   "booleanGetter": [
+    {
+     "owner": "vhD",
+     "params": ""
+    }
+   ],
+   "intGetter": [
+    {
+     "owner": "wHf",
+     "params": ""
+    }
+   ],
+   "enumGetter": [
+    {
+     "owner": "fLb",
+     "params": ""
+    }
+   ],
+   "doubleDefinition": [
+    {
+     "owner": "lDA",
+     "params": ""
+    }
+   ],
+   "intDefinition": [
+    {
+     "owner": "wHf",
+     "params": ""
+    }
+   ],
+   "enumDefinition": [
+    {
+     "owner": "fLb",
+     "params": ""
+    }
+   ],
+   "doubleMin": [
+    {
+     "owner": "a",
+     "params": ""
+    }
+   ],
+   "doubleMax": [
+    {
+     "owner": "a",
+     "params": ""
+    }
+   ],
+   "intMin": [
+    {
+     "owner": "y",
+     "params": ""
+    }
+   ],
+   "intMax": [
+    {
+     "owner": "y",
+     "params": ""
+    }
+   ],
+   "enumOptions": [
+    {
+     "owner": "l",
+     "params": ""
+    }
+   ],
+   "optionLabel": [
+    {
+     "owner": "th3",
+     "params": ""
+    }
+   ],
+   "optionValue": [
+    {
+     "owner": "th3",
+     "params": ""
+    }
+   ],
+   "formatMethod": [
+    {
+     "owner": "eE",
+     "params": "Ljava/lang/String;LJNI;"
+    },
+    {
+     "owner": "eE",
+     "params": "LJNI;DLjava/util/EnumSet;"
+    }
+   ],
+   "libraryAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/zwt",
+     "params": ""
+    }
+   ],
+   "libraryFile": [
+    {
+     "owner": "com/bitwig/flt/app/zwt",
+     "params": "Ljava/util/UUID;"
+    }
+   ],
+   "catalogKind": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/tCw",
+     "params": ""
+    }
+   ],
+   "catalogId": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/tCw",
+     "params": ""
+    }
+   ],
+   "catalogName": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/tCw",
+     "params": ""
+    }
+   ]
+  },
+  "6.1.4": {
+   "catalogMethod": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/Wkj",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/packaging/core/Wkj",
+     "params": "Ljava/util/UUID;LPRZ;"
+    }
+   ],
+   "applicationAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/TL",
+     "params": ""
+    }
+   ],
+   "resourceManager": [
+    {
+     "owner": "com/bitwig/flt/app/TL",
+     "params": ""
+    }
+   ],
+   "graphAccessor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xlG",
+     "params": ""
+    }
+   ],
+   "graphEdit": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/IcG",
+     "params": "Ljava/lang/String;IILcom/bitwig/base/async/oRV;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/IcG",
+     "params": "Lcom/bitwig/flt/document/core/master/device/rSf;Ljava/util/Collection;IILcom/bitwig/base/async/oRV;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/IcG",
+     "params": "Ljava/util/List;"
+    }
+   ],
+   "connect": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cXR",
+     "params": "Lled;"
+    }
+   ],
+   "owner": [
+    {
+     "owner": "com/bitwig/ramona/core/AVL",
+     "params": "Ljava/lang/Class;"
+    }
+   ],
+   "graphModules": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/IcG",
+     "params": ""
+    }
+   ],
+   "id": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cXR",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xOa",
+     "params": ""
+    },
+    {
+     "owner": "led",
+     "params": ""
+    },
+    {
+     "owner": "Opy",
+     "params": ""
+    },
+    {
+     "owner": "Qe",
+     "params": ""
+    },
+    {
+     "owner": "Igl",
+     "params": ""
+    },
+    {
+     "owner": "RSJ",
+     "params": ""
+    }
+   ],
+   "nativeId": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "x": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "y": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "outputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "inputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "parameters": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "moduleGraph": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "descriptor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
+   ],
+   "descriptorPackage": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/hpW",
+     "params": ""
+    }
+   ],
+   "descriptorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/hpW",
+     "params": ""
+    }
+   ],
+   "inputSource": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cXR",
+     "params": ""
+    }
+   ],
+   "path": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/cXR",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xOa",
+     "params": ""
+    },
+    {
+     "owner": "Opy",
+     "params": ""
+    },
+    {
+     "owner": "Qe",
+     "params": ""
+    },
+    {
+     "owner": "Igl",
+     "params": ""
+    },
+    {
+     "owner": "RSJ",
+     "params": ""
+    }
+   ],
+   "display": [
+    {
+     "owner": "Opy",
+     "params": ""
+    },
+    {
+     "owner": "Qe",
+     "params": ""
+    },
+    {
+     "owner": "Igl",
+     "params": ""
+    },
+    {
+     "owner": "RSJ",
+     "params": ""
+    }
+   ],
+   "hostModulatorList": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xlG",
+     "params": ""
+    }
+   ],
+   "hostModulatorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xMq",
+     "params": ""
+    }
+   ],
+   "hostModulatorMapping": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/xMq",
+     "params": ""
+    }
+   ],
+   "hostMappingCount": [
+    {
+     "owner": "com/bitwig/ramona/core/brd",
+     "params": ""
+    }
+   ],
+   "hostMappingItems": [
+    {
+     "owner": "com/bitwig/ramona/core/brd",
+     "params": ""
+    }
+   ],
+   "parameterSetter": [
+    {
+     "owner": "Opy",
+     "params": "IDLsw3;"
+    },
+    {
+     "owner": "Qe",
+     "params": "IZLsw3;"
+    },
+    {
+     "owner": "Igl",
+     "params": "IILsw3;"
+    },
+    {
+     "owner": "RSJ",
+     "params": "IILsw3;"
+    }
+   ],
+   "doubleGetter": [
+    {
+     "owner": "Opy",
+     "params": ""
+    }
+   ],
+   "booleanGetter": [
+    {
+     "owner": "Qe",
+     "params": ""
+    }
+   ],
+   "intGetter": [
+    {
+     "owner": "Igl",
+     "params": ""
+    }
+   ],
+   "enumGetter": [
+    {
+     "owner": "RSJ",
+     "params": ""
+    }
+   ],
+   "doubleDefinition": [
+    {
+     "owner": "Opy",
+     "params": ""
+    }
+   ],
+   "intDefinition": [
+    {
+     "owner": "Igl",
+     "params": ""
+    }
+   ],
+   "enumDefinition": [
+    {
+     "owner": "RSJ",
+     "params": ""
+    }
+   ],
+   "doubleMin": [
+    {
+     "owner": "aL",
+     "params": ""
+    }
+   ],
+   "doubleMax": [
+    {
+     "owner": "aL",
+     "params": ""
+    }
+   ],
+   "intMin": [
+    {
+     "owner": "bd",
+     "params": ""
+    }
+   ],
+   "intMax": [
+    {
+     "owner": "bd",
+     "params": ""
+    }
+   ],
+   "enumOptions": [
+    {
+     "owner": "aX",
+     "params": ""
+    }
+   ],
+   "optionLabel": [
+    {
+     "owner": "sTX",
+     "params": ""
+    }
+   ],
+   "optionValue": [
+    {
+     "owner": "sTX",
+     "params": ""
+    }
+   ],
+   "formatMethod": [
+    {
+     "owner": "fY",
+     "params": "Ljava/lang/String;LgDs;"
+    },
+    {
+     "owner": "fY",
+     "params": "LgDs;DLjava/util/EnumSet;"
+    }
+   ],
+   "libraryAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/CHR",
+     "params": ""
+    }
+   ],
+   "libraryFile": [
+    {
+     "owner": "com/bitwig/flt/app/CHR",
+     "params": "Ljava/util/UUID;"
+    }
+   ],
+   "catalogKind": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/CuM",
+     "params": ""
+    }
+   ],
+   "catalogId": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/CuM",
+     "params": ""
+    }
+   ],
+   "catalogName": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/CuM",
+     "params": ""
+    }
+   ]
+  },
+  "6.2 Beta 1": {
+   "catalogMethod": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/Emk",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/packaging/core/Emk",
+     "params": "Ljava/util/UUID;LX1K;"
+    }
+   ],
+   "applicationAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/ZDe",
+     "params": ""
+    }
+   ],
+   "resourceManager": [
+    {
+     "owner": "com/bitwig/flt/app/ZDe",
+     "params": ""
+    }
+   ],
+   "graphAccessor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/NQV",
+     "params": ""
+    }
+   ],
+   "graphEdit": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/BXV",
+     "params": "Ljava/lang/String;IILcom/bitwig/base/async/Emk;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/BXV",
+     "params": "Lcom/bitwig/flt/document/core/master/device/DZh;Ljava/util/Collection;IILcom/bitwig/base/async/Emk;"
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/BXV",
+     "params": "Ljava/util/List;"
+    }
+   ],
+   "connect": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/LXX",
+     "params": "Ldlu;"
+    }
+   ],
+   "owner": [
+    {
+     "owner": "com/bitwig/ramona/core/ySf",
+     "params": "Ljava/lang/Class;"
+    }
+   ],
+   "graphModules": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/BXV",
+     "params": ""
+    }
+   ],
+   "id": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/LXX",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rbO",
+     "params": ""
+    },
+    {
+     "owner": "dlu",
+     "params": ""
+    },
+    {
+     "owner": "VZU",
+     "params": ""
+    },
+    {
+     "owner": "lal",
+     "params": ""
+    },
+    {
+     "owner": "zNo",
+     "params": ""
+    },
+    {
+     "owner": "flj",
+     "params": ""
+    }
+   ],
+   "nativeId": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "x": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "y": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "outputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "inputs": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "parameters": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "moduleGraph": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "descriptor": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
+     "params": ""
+    }
+   ],
+   "descriptorPackage": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/R3d",
+     "params": ""
+    }
+   ],
+   "descriptorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/R3d",
+     "params": ""
+    }
+   ],
+   "inputSource": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/LXX",
+     "params": ""
+    }
+   ],
+   "path": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/LXX",
+     "params": ""
+    },
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rbO",
+     "params": ""
+    },
+    {
+     "owner": "VZU",
+     "params": ""
+    },
+    {
+     "owner": "lal",
+     "params": ""
+    },
+    {
+     "owner": "zNo",
+     "params": ""
+    },
+    {
+     "owner": "flj",
+     "params": ""
+    }
+   ],
+   "display": [
+    {
+     "owner": "VZU",
+     "params": ""
+    },
+    {
+     "owner": "lal",
+     "params": ""
+    },
+    {
+     "owner": "zNo",
+     "params": ""
+    },
+    {
+     "owner": "flj",
+     "params": ""
+    }
+   ],
+   "hostModulatorList": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/NQV",
+     "params": ""
+    }
+   ],
+   "hostModulatorName": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/PXl",
+     "params": ""
+    }
+   ],
+   "hostModulatorMapping": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/PXl",
+     "params": ""
+    }
+   ],
+   "hostMappingCount": [
+    {
+     "owner": "com/bitwig/ramona/core/tXq",
+     "params": ""
+    }
+   ],
+   "hostMappingItems": [
+    {
+     "owner": "com/bitwig/ramona/core/tXq",
+     "params": ""
+    }
+   ],
+   "parameterSetter": [
+    {
+     "owner": "VZU",
+     "params": "IDLZUV;"
+    },
+    {
+     "owner": "lal",
+     "params": "IZLZUV;"
+    },
+    {
+     "owner": "zNo",
+     "params": "IILZUV;"
+    },
+    {
+     "owner": "flj",
+     "params": "IILZUV;"
+    }
+   ],
+   "doubleGetter": [
+    {
+     "owner": "VZU",
+     "params": ""
+    }
+   ],
+   "booleanGetter": [
+    {
+     "owner": "lal",
+     "params": ""
+    }
+   ],
+   "intGetter": [
+    {
+     "owner": "zNo",
+     "params": ""
+    }
+   ],
+   "enumGetter": [
+    {
+     "owner": "flj",
+     "params": ""
+    }
+   ],
+   "doubleDefinition": [
+    {
+     "owner": "VZU",
+     "params": ""
+    }
+   ],
+   "intDefinition": [
+    {
+     "owner": "zNo",
+     "params": ""
+    }
+   ],
+   "enumDefinition": [
+    {
+     "owner": "flj",
+     "params": ""
+    }
+   ],
+   "doubleMin": [
+    {
+     "owner": "bkW",
+     "params": ""
+    }
+   ],
+   "doubleMax": [
+    {
+     "owner": "bkW",
+     "params": ""
+    }
+   ],
+   "intMin": [
+    {
+     "owner": "ME3",
+     "params": ""
+    }
+   ],
+   "intMax": [
+    {
+     "owner": "ME3",
+     "params": ""
+    }
+   ],
+   "enumOptions": [
+    {
+     "owner": "C3d",
+     "params": ""
+    }
+   ],
+   "optionLabel": [
+    {
+     "owner": "vj1",
+     "params": ""
+    }
+   ],
+   "optionValue": [
+    {
+     "owner": "vj1",
+     "params": ""
+    }
+   ],
+   "formatMethod": [
+    {
+     "owner": "hpa",
+     "params": "Ljava/lang/String;Le1k;"
+    },
+    {
+     "owner": "hpa",
+     "params": "Le1k;DLjava/util/EnumSet;"
+    }
+   ],
+   "libraryAccessor": [
+    {
+     "owner": "com/bitwig/flt/app/qtr",
+     "params": ""
+    }
+   ],
+   "libraryFile": [
+    {
+     "owner": "com/bitwig/flt/app/qtr",
+     "params": "Ljava/util/UUID;"
+    }
+   ],
+   "catalogKind": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/Hzj",
+     "params": ""
+    }
+   ],
+   "catalogId": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/Hzj",
+     "params": ""
+    }
+   ],
+   "catalogName": [
+    {
+     "owner": "com/bitwig/flt/packaging/core/Hzj",
+     "params": ""
+    }
+   ]
+  }
+ }
+}

@@ -7,7 +7,9 @@ usable without MCP; start MCP only after the direct read-only check succeeds.
 
 ## Requirements
 
-- Bitwig Studio **6.1.1** for the version-gated native Grid graph runtime.
+- Bitwig Studio **6.1.1**, **6.1.4** or **6.2 Beta 1** for the version-gated native
+  Grid graph runtime (one private-symbol table per exact build; see
+  `tools/bitwig_remap/README.md` to add another).
 - A local account that can write to the Bitwig Extensions directory.
 - Python 3.10 or newer for the read-only example client.
 - `uv` for the optional Python MCP environment only.
