@@ -41,7 +41,232 @@ import java.util.stream.Stream;
  * pretending that remote controls are graph nodes.
  */
 final class GridGraphAccess {
-    private static final String SUPPORTED_VERSION = "6.1.1";
+    /**
+     * Obfuscated private symbols per exact Bitwig build, keyed by role. Bitwig
+     * regenerates these names on every release, so each supported host version
+     * needs its own verified table; unknown versions fail closed.
+     */
+    private static final Map<String, Map<String, String>> LAYOUTS = Map.of(
+            "6.1.1", layout(
+                    "catalogClass", "com.bitwig.flt.packaging.core.YPS",
+                    "applicationClass", "com.bitwig.flt.app.ERr",
+                    "graphClass", "com.bitwig.flt.document.core.master.device.aXX",
+                    "callbackClass", "com.bitwig.base.async.xsv",
+                    "managerClass", "KVE",
+                    "deviceClass", "com.bitwig.flt.document.core.master.device.fIY",
+                    "moduleClass", "com.bitwig.flt.document.core.master.device.gof",
+                    "inputClass", "com.bitwig.flt.document.core.master.device.nqT",
+                    "outputClass", "Y1f",
+                    "objectClass", "com.bitwig.ramona.core.OLV",
+                    "catalogMethod", "Qrv",
+                    "applicationAccessor", "bFD",
+                    "resourceManager", "tvx",
+                    "graphAccessor", "KR3",
+                    "graphEdit", "Qrv",
+                    "connect", "Qrv",
+                    "owner", "WFU",
+                    "graphModules", "cg_",
+                    "id", "ax_",
+                    "nativeId", "ftm",
+                    "x", "xtC",
+                    "y", "zRF",
+                    "outputs", "ENU",
+                    "inputs", "psx",
+                    "parameters", "nQH",
+                    "moduleGraph", "VhA",
+                    "descriptor", "hMc",
+                    "descriptorPackage", "zRF",
+                    "descriptorName", "liL",
+                    "inputSource", "kqY",
+                    "path", "jYf",
+                    "display", "DN1",
+                    "hostModulatorClass", "com.bitwig.flt.document.core.master.device.HME",
+                    "hostNameClass", "nKp",
+                    "hostMappingClass", "com.bitwig.ramona.core.rIZ",
+                    "hostModulatorList", "nLL",
+                    "hostModulatorName", "Qrv",
+                    "hostModulatorMapping", "Grz",
+                    "hostMappingCount", "kAn",
+                    "hostMappingItems", "jqb",
+                    "doubleModel", "lDA",
+                    "booleanModel", "vhD",
+                    "intModel", "wHf",
+                    "enumModel", "fLb",
+                    "observerClass", "DtT",
+                    "parameterSetter", "kAn",
+                    "doubleGetter", "liL",
+                    "booleanGetter", "liL",
+                    "intGetter", "ReS",
+                    "enumGetter", "zRF",
+                    "doubleDefinition", "BKQ",
+                    "intDefinition", "BKQ",
+                    "enumDefinition", "lnt",
+                    "doubleMin", "sQf",
+                    "doubleMax", "MEp",
+                    "intMin", "zRF",
+                    "intMax", "gMQ",
+                    "enumOptions", "gMQ",
+                    "optionLabel", "WFU",
+                    "optionValue", "Qrv",
+                    "formatterClass", "eE",
+                    "definitionClass", "JNI",
+                    "flagsClass", "ez",
+                    "formatMethod", "Qrv",
+                    "libraryClass", "com.bitwig.flt.app.zwt",
+                    "libraryAccessor", "kua",
+                    "libraryFile", "Qrv",
+                    "insertionPointClass", "ARq",
+                    "fileHandleClass", "com.bitwig.base.io.kJW",
+                    "catalogKind", "Sze",
+                    "catalogId", "Qrv",
+                    "catalogName", "kAn"),
+            "6.1.4", layout(
+                    "catalogClass", "com.bitwig.flt.packaging.core.Wkj",
+                    "applicationClass", "com.bitwig.flt.app.TL",
+                    "graphClass", "com.bitwig.flt.document.core.master.device.IcG",
+                    "callbackClass", "com.bitwig.base.async.oRV",
+                    "managerClass", "PRZ",
+                    "deviceClass", "com.bitwig.flt.document.core.master.device.xlG",
+                    "moduleClass", "com.bitwig.flt.document.core.master.device.rSf",
+                    "inputClass", "com.bitwig.flt.document.core.master.device.cXR",
+                    "outputClass", "led",
+                    "objectClass", "com.bitwig.ramona.core.AVL",
+                    "catalogMethod", "cfM",
+                    "applicationAccessor", "hIO",
+                    "resourceManager", "rC",
+                    "graphAccessor", "zmH",
+                    "graphEdit", "cfM",
+                    "connect", "cfM",
+                    "owner", "IwV",
+                    "graphModules", "cg_",
+                    "id", "ax_",
+                    "nativeId", "kFU",
+                    "x", "FzB",
+                    "y", "UNj",
+                    "outputs", "Cuu",
+                    "inputs", "BBT",
+                    "parameters", "tB1",
+                    "moduleGraph", "sut",
+                    "descriptor", "QOl",
+                    "descriptorPackage", "UNj",
+                    "descriptorName", "hUR",
+                    "inputSource", "Scv",
+                    "path", "veO",
+                    "display", "qFI",
+                    "hostModulatorClass", "com.bitwig.flt.document.core.master.device.xMq",
+                    "hostNameClass", "LJt",
+                    "hostMappingClass", "com.bitwig.ramona.core.brd",
+                    "hostModulatorList", "FHQ",
+                    "hostModulatorName", "cfM",
+                    "hostModulatorMapping", "Nnn",
+                    "hostMappingCount", "MRY",
+                    "hostMappingItems", "TtY",
+                    "doubleModel", "Opy",
+                    "booleanModel", "Qe",
+                    "intModel", "Igl",
+                    "enumModel", "RSJ",
+                    "observerClass", "sw3",
+                    "parameterSetter", "MRY",
+                    "doubleGetter", "hUR",
+                    "booleanGetter", "hUR",
+                    "intGetter", "kIh",
+                    "enumGetter", "UNj",
+                    "doubleDefinition", "jHi",
+                    "intDefinition", "jHi",
+                    "enumDefinition", "DNo",
+                    "doubleMin", "wGc",
+                    "doubleMax", "qoU",
+                    "intMin", "UNj",
+                    "intMax", "TMF",
+                    "enumOptions", "TMF",
+                    "optionLabel", "IwV",
+                    "optionValue", "cfM",
+                    "formatterClass", "fY",
+                    "definitionClass", "gDs",
+                    "flagsClass", "fU",
+                    "formatMethod", "cfM",
+                    "libraryClass", "com.bitwig.flt.app.CHR",
+                    "libraryAccessor", "Grk",
+                    "libraryFile", "cfM",
+                    "insertionPointClass", "GRZ",
+                    "fileHandleClass", "com.bitwig.base.io.z2y",
+                    "catalogKind", "Hnt",
+                    "catalogId", "cfM",
+                    "catalogName", "MRY"),
+            "6.2 Beta 1", layout(
+                    "catalogClass", "com.bitwig.flt.packaging.core.Emk",
+                    "applicationClass", "com.bitwig.flt.app.ZDe",
+                    "graphClass", "com.bitwig.flt.document.core.master.device.BXV",
+                    "callbackClass", "com.bitwig.base.async.Emk",
+                    "managerClass", "X1K",
+                    "deviceClass", "com.bitwig.flt.document.core.master.device.NQV",
+                    "moduleClass", "com.bitwig.flt.document.core.master.device.DZh",
+                    "inputClass", "com.bitwig.flt.document.core.master.device.LXX",
+                    "outputClass", "dlu",
+                    "objectClass", "com.bitwig.ramona.core.ySf",
+                    "catalogMethod", "dHm",
+                    "applicationAccessor", "F3r",
+                    "resourceManager", "nWv",
+                    "graphAccessor", "sGi",
+                    "graphEdit", "dHm",
+                    "connect", "dHm",
+                    "owner", "KYe",
+                    "graphModules", "cx_",
+                    "id", "aA_",
+                    "nativeId", "TQN",
+                    "x", "Ori",
+                    "y", "yIz",
+                    "outputs", "dqG",
+                    "inputs", "jI2",
+                    "parameters", "qED",
+                    "moduleGraph", "xql",
+                    "descriptor", "lLG",
+                    "descriptorPackage", "yIz",
+                    "descriptorName", "dvY",
+                    "inputSource", "IAH",
+                    "path", "KoW",
+                    "display", "ERk",
+                    "hostModulatorClass", "com.bitwig.flt.document.core.master.device.PXl",
+                    "hostNameClass", "Mlr",
+                    "hostMappingClass", "com.bitwig.ramona.core.tXq",
+                    "hostModulatorList", "haM",
+                    "hostModulatorName", "dHm",
+                    "hostModulatorMapping", "uca",
+                    "hostMappingCount", "emA",
+                    "hostMappingItems", "qyC",
+                    "doubleModel", "VZU",
+                    "booleanModel", "lal",
+                    "intModel", "zNo",
+                    "enumModel", "flj",
+                    "observerClass", "ZUV",
+                    "parameterSetter", "emA",
+                    "doubleGetter", "dvY",
+                    "booleanGetter", "dvY",
+                    "intGetter", "PeJ",
+                    "enumGetter", "yIz",
+                    "doubleDefinition", "Q3",
+                    "intDefinition", "iWQ",
+                    "enumDefinition", "Wug",
+                    "doubleMin", "KXC",
+                    "doubleMax", "sWl",
+                    "intMin", "yIz",
+                    "intMax", "zT",
+                    "enumOptions", "zT",
+                    "optionLabel", "KYe",
+                    "optionValue", "dHm",
+                    "formatterClass", "hpa",
+                    "definitionClass", "e1k",
+                    "flagsClass", "vjc",
+                    "formatMethod", "dHm",
+                    "libraryClass", "com.bitwig.flt.app.qtr",
+                    "libraryAccessor", "EtF",
+                    "libraryFile", "dHm",
+                    "insertionPointClass", "ySX",
+                    "fileHandleClass", "com.bitwig.base.io.sLI",
+                    "catalogKind", "Yri",
+                    "catalogId", "dHm",
+                    "catalogName", "emA"));
+    private static volatile Map<String, String> symbols = Map.of();
     private static final UUID REFERENCE_MODULE =
             UUID.fromString("ca05aebd-ecaf-4d57-b0f6-c04ce81674c4");
     private static String runtimeVersion = "unknown";
@@ -115,10 +340,35 @@ final class GridGraphAccess {
             String definition, String minimum, String maximum, boolean enumeration) {
     }
 
+    private static Map<String, String> layout(String... pairs) {
+        Map<String, String> table = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            if (table.put(pairs[i], pairs[i + 1]) != null) {
+                throw new IllegalArgumentException("duplicate private symbol: " + pairs[i]);
+            }
+        }
+        return Map.copyOf(table);
+    }
+
+    private static String sym(String role) {
+        String name = symbols.get(role);
+        if (name == null) {
+            throw new IllegalStateException("no private symbol for " + role
+                    + " in Bitwig " + runtimeVersion);
+        }
+        return name;
+    }
+
+    static Set<String> supportedVersions() {
+        return LAYOUTS.keySet();
+    }
+
     static void initialize(String version) {
         runtimeVersion = version;
-        runtimeProblem = "unsupported Bitwig private runtime: expected "
-                + SUPPORTED_VERSION + ", got " + version;
+        runtimeProblem = "unsupported Bitwig private runtime: expected one of "
+                + String.join(", ", new java.util.TreeSet<>(LAYOUTS.keySet()))
+                + ", got " + version;
+        symbols = LAYOUTS.getOrDefault(version, Map.of());
         cachedCatalog = null;
         cachedDevices = null;
         hostModulatorProblem = "host-modulator hierarchy binding is unavailable";
@@ -129,30 +379,30 @@ final class GridGraphAccess {
         hostModulatorMappingMethod = null;
         hostMappingCountMethod = null;
         hostMappingItemsMethod = null;
-        if (!SUPPORTED_VERSION.equals(version)) {
+        if (symbols.isEmpty()) {
             return;
         }
         try {
             ClassLoader loader = GridGraphAccess.class.getClassLoader();
             Class<?> catalog = Class.forName(
-                    "com.bitwig.flt.packaging.core.YPS", false, loader);
-            Class<?> application = Class.forName("com.bitwig.flt.app.ERr", false, loader);
+                    sym("catalogClass"), false, loader);
+            Class<?> application = Class.forName(sym("applicationClass"), false, loader);
             Class<?> graph = Class.forName(
-                    "com.bitwig.flt.document.core.master.device.aXX", false, loader);
-            Class<?> callback = Class.forName("com.bitwig.base.async.xsv", false, loader);
-            Class<?> manager = Class.forName("KVE", false, loader);
+                    sym("graphClass"), false, loader);
+            Class<?> callback = Class.forName(sym("callbackClass"), false, loader);
+            Class<?> manager = Class.forName(sym("managerClass"), false, loader);
             Class<?> device = Class.forName(
-                    "com.bitwig.flt.document.core.master.device.fIY", false, loader);
+                    sym("deviceClass"), false, loader);
             Class<?> module = Class.forName(
-                    "com.bitwig.flt.document.core.master.device.gof", false, loader);
+                    sym("moduleClass"), false, loader);
             Class<?> input = Class.forName(
-                    "com.bitwig.flt.document.core.master.device.nqT", false, loader);
-            Class<?> output = Class.forName("Y1f", false, loader);
-            Class<?> object = Class.forName("com.bitwig.ramona.core.OLV", false, loader);
-            catalogMethod = catalog.getDeclaredMethod("Qrv");
-            resourceMethod = catalog.getDeclaredMethod("Qrv", UUID.class, manager);
-            applicationMethod = application.getDeclaredMethod("bFD");
-            resourceManagerMethod = application.getMethod("tvx");
+                    sym("inputClass"), false, loader);
+            Class<?> output = Class.forName(sym("outputClass"), false, loader);
+            Class<?> object = Class.forName(sym("objectClass"), false, loader);
+            catalogMethod = catalog.getDeclaredMethod(sym("catalogMethod"));
+            resourceMethod = catalog.getDeclaredMethod(sym("catalogMethod"), UUID.class, manager);
+            applicationMethod = application.getDeclaredMethod(sym("applicationAccessor"));
+            resourceManagerMethod = application.getMethod(sym("resourceManager"));
             dispatchMethod = application.getMethod("asyncExec", Runnable.class);
             documentThreadMethod = application.getMethod("isEventDispatchThread");
             requireReturnType(catalogMethod, List.class);
@@ -161,41 +411,41 @@ final class GridGraphAccess {
             requireReturnType(resourceManagerMethod, manager);
             requireReturnType(dispatchMethod, void.class);
             requireReturnType(documentThreadMethod, boolean.class);
-            graphAccessor = device.getMethod("KR3");
+            graphAccessor = device.getMethod(sym("graphAccessor"));
             insertMethod = graph.getDeclaredMethod(
-                    "Qrv", String.class, int.class, int.class, callback);
+                    sym("graphEdit"), String.class, int.class, int.class, callback);
             moveMethod = graph.getDeclaredMethod(
-                    "Qrv", module, Collection.class, int.class, int.class, callback);
+                    sym("graphEdit"), module, Collection.class, int.class, int.class, callback);
             moveMethod.setAccessible(true);
-            clearMethod = graph.getMethod("Qrv", List.class);
-            connectMethod = input.getMethod("Qrv", output);
-            ownerMethod = object.getMethod("WFU", Class.class);
+            clearMethod = graph.getMethod(sym("graphEdit"), List.class);
+            connectMethod = input.getMethod(sym("connect"), output);
+            ownerMethod = object.getMethod(sym("owner"), Class.class);
             requireReturnType(graphAccessor, graph);
             requireReturnType(insertMethod, void.class);
             requireReturnType(moveMethod, void.class);
             requireReturnType(clearMethod, void.class);
             requireReturnType(connectMethod, void.class);
-            requireReturnType(graph.getMethod("cg_"), Stream.class);
-            requireReturnType(module.getMethod("ax_"), String.class);
-            requireReturnType(module.getMethod("ftm"), UUID.class);
-            requireReturnType(module.getMethod("xtC"), int.class);
-            requireReturnType(module.getMethod("zRF"), int.class);
-            requireReturnType(module.getMethod("ENU"), Stream.class);
-            requireReturnType(module.getMethod("psx"), Stream.class);
-            // Bitwig 6.1.1 Tbh.nLL() exposes the attached HME hierarchy.
-            // HME.Qrv()/Grz() plus rIZ count/items expose names and mappings.
+            requireReturnType(graph.getMethod(sym("graphModules")), Stream.class);
+            requireReturnType(module.getMethod(sym("id")), String.class);
+            requireReturnType(module.getMethod(sym("nativeId")), UUID.class);
+            requireReturnType(module.getMethod(sym("x")), int.class);
+            requireReturnType(module.getMethod(sym("y")), int.class);
+            requireReturnType(module.getMethod(sym("outputs")), Stream.class);
+            requireReturnType(module.getMethod(sym("inputs")), Stream.class);
+            // The device exposes its attached host-modulator hierarchy;
+            // each modulator exposes its name and modulation mappings.
             try {
                 Class<?> hostModulator = Class.forName(
-                        "com.bitwig.flt.document.core.master.device.HME", false, loader);
-                Class<?> hostName = Class.forName("nKp", false, loader);
+                        sym("hostModulatorClass"), false, loader);
+                Class<?> hostName = Class.forName(sym("hostNameClass"), false, loader);
                 Class<?> hostMapping = Class.forName(
-                        "com.bitwig.ramona.core.rIZ", false, loader);
-                hostModulatorListMethod = device.getMethod("nLL");
-                hostModulatorNameMethod = hostModulator.getMethod("Qrv");
+                        sym("hostMappingClass"), false, loader);
+                hostModulatorListMethod = device.getMethod(sym("hostModulatorList"));
+                hostModulatorNameMethod = hostModulator.getMethod(sym("hostModulatorName"));
                 hostModulatorNameValueMethod = hostName.getMethod("getValue");
-                hostModulatorMappingMethod = hostModulator.getMethod("Grz");
-                hostMappingCountMethod = hostMapping.getMethod("kAn");
-                hostMappingItemsMethod = hostMapping.getMethod("jqb");
+                hostModulatorMappingMethod = hostModulator.getMethod(sym("hostModulatorMapping"));
+                hostMappingCountMethod = hostMapping.getMethod(sym("hostMappingCount"));
+                hostMappingItemsMethod = hostMapping.getMethod(sym("hostMappingItems"));
                 hostModulatorListMethod.setAccessible(true);
                 hostModulatorNameMethod.setAccessible(true);
                 hostModulatorNameValueMethod.setAccessible(true);
@@ -215,21 +465,22 @@ final class GridGraphAccess {
                 hostModulatorsAvailable = false;
             }
             parameterBindings = new ParameterBinding[]{
-                    parameterBinding("lDA", double.class, "liL", "BKQ", "sQf", "MEp", false),
-                    parameterBinding("vhD", boolean.class, "liL", null, null, null, false),
-                    parameterBinding("wHf", int.class, "ReS", "BKQ", "zRF", "gMQ", false),
-                    parameterBinding("fLb", int.class, "zRF", "lnt", null, null, true)
+                    parameterBinding(sym("doubleModel"), double.class, sym("doubleGetter"), sym("doubleDefinition"), sym("doubleMin"), sym("doubleMax"), false),
+                    parameterBinding(sym("booleanModel"), boolean.class, sym("booleanGetter"), null, null, null, false),
+                    parameterBinding(sym("intModel"), int.class, sym("intGetter"), sym("intDefinition"), sym("intMin"), sym("intMax"), false),
+                    parameterBinding(sym("enumModel"), int.class, sym("enumGetter"), sym("enumDefinition"), null, null, true)
             };
-            Class<?> formatter = Class.forName("eE", false, loader);
-            Class<?> definition = Class.forName("JNI", false, loader);
-            Class<?> flags = Class.forName("ez", false, loader);
-            parseDisplayMethod = formatter.getMethod("Qrv", String.class, definition);
-            formatDisplayMethod = formatter.getMethod("Qrv", definition, double.class, EnumSet.class);
+            Class<?> formatter = Class.forName(sym("formatterClass"), false, loader);
+            Class<?> definition = Class.forName(sym("definitionClass"), false, loader);
+            Class<?> flags = Class.forName(sym("flagsClass"), false, loader);
+            parseDisplayMethod = formatter.getMethod(sym("formatMethod"), String.class, definition);
+            formatDisplayMethod = formatter.getMethod(sym("formatMethod"), definition, double.class, EnumSet.class);
             requireReturnType(parseDisplayMethod, double.class);
             requireReturnType(formatDisplayMethod, String.class);
             @SuppressWarnings({"rawtypes", "unchecked"})
             EnumSet<?> displayFlags = EnumSet.of(
-                    (Enum) flags.getField("kAn").get(null), (Enum) flags.getField("Qrv").get(null));
+                    Enum.valueOf((Class) flags, "ADD_UNIT_LABEL"),
+                    Enum.valueOf((Class) flags, "LIMITED_LENGTH"));
             numberFormatFlags = displayFlags;
             Class<?> nativeHost = Class.forName(
                     "com.bitwig.flt.control_surface.proxy.BitwigStudioHost", false, loader);
@@ -237,13 +488,13 @@ final class GridGraphAccess {
                     "doDeleteObjects", String.class, DeleteableObject[].class);
             deleteDeviceObjectsMethod.setAccessible(true);
             requireReturnType(deleteDeviceObjectsMethod, void.class);
-            Class<?> library = Class.forName("com.bitwig.flt.app.zwt", false, loader);
-            deviceLibraryMethod = library.getMethod("kua");
-            deviceFileMethod = library.getMethod("Qrv", UUID.class);
+            Class<?> library = Class.forName(sym("libraryClass"), false, loader);
+            deviceLibraryMethod = library.getMethod(sym("libraryAccessor"));
+            deviceFileMethod = library.getMethod(sym("libraryFile"), UUID.class);
             requireReturnType(deviceLibraryMethod, library);
             requireReturnType(deviceFileMethod, File.class);
-            Class<?> insertionPoint = Class.forName("ARq", false, loader);
-            Class<?> fileHandle = Class.forName("com.bitwig.base.io.kJW", false, loader);
+            Class<?> insertionPoint = Class.forName(sym("insertionPointClass"), false, loader);
+            Class<?> fileHandle = Class.forName(sym("fileHandleClass"), false, loader);
             fileHandleConstructor = fileHandle.getConstructor(File.class);
             insertDeviceFileMethod = insertionPoint.getDeclaredMethod("doInsertFile", fileHandle);
             insertDeviceFileMethod.setAccessible(true);
@@ -264,16 +515,16 @@ final class GridGraphAccess {
             throws ReflectiveOperationException {
         ClassLoader loader = GridGraphAccess.class.getClassLoader();
         Class<?> model = Class.forName(modelName, false, loader);
-        Class<?> observer = Class.forName("DtT", false, loader);
-        Method setter = model.getMethod("kAn", int.class, valueType, observer);
+        Class<?> observer = Class.forName(sym("observerClass"), false, loader);
+        Method setter = model.getMethod(sym("parameterSetter"), int.class, valueType, observer);
         requireReturnType(setter, void.class);
         requireReturnType(model.getMethod(getter), valueType);
-        requireReturnType(model.getMethod("ax_"), String.class);
-        requireReturnType(model.getMethod("jYf"), String.class);
+        requireReturnType(model.getMethod(sym("id")), String.class);
+        requireReturnType(model.getMethod(sym("path")), String.class);
         if (definition != null) {
             Class<?> descriptor = model.getMethod(definition).getReturnType();
             if (enumeration) {
-                requireReturnType(descriptor.getMethod("gMQ"), List.class);
+                requireReturnType(descriptor.getMethod(sym("enumOptions")), List.class);
             } else {
                 requireReturnType(descriptor.getMethod(minimum), valueType);
                 requireReturnType(descriptor.getMethod(maximum), valueType);
@@ -465,7 +716,7 @@ final class GridGraphAccess {
         List<CatalogEntry> modules = new ArrayList<>();
         List<CatalogEntry> devices = new ArrayList<>();
         for (Object entry : entries) {
-            String kind = String.valueOf(invokeNoArg(entry, "Sze"));
+            String kind = String.valueOf(invokeNoArg(entry, sym("catalogKind")));
             List<CatalogEntry> destination = switch (kind) {
                 case "MODULE" -> modules;
                 case "DEVICE" -> devices;
@@ -473,8 +724,8 @@ final class GridGraphAccess {
             };
             if (destination != null) {
                 destination.add(new CatalogEntry(
-                        (UUID) invokeNoArg(entry, "Qrv"),
-                        String.valueOf(invokeNoArg(entry, "kAn"))));
+                        (UUID) invokeNoArg(entry, sym("catalogId")),
+                        String.valueOf(invokeNoArg(entry, sym("catalogName")))));
             }
         }
         cachedCatalog = List.copyOf(modules);
@@ -563,9 +814,9 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object sourceModule = requireModule(graph, sourceModuleId);
-            Object descriptor = invokeNoArg(sourceModule, "hMc");
+            Object descriptor = invokeNoArg(sourceModule, sym("descriptor"));
             UUID packageId = UUID.fromString(
-                    String.valueOf(invokeNoArg(descriptor, "zRF")));
+                    String.valueOf(invokeNoArg(descriptor, sym("descriptorPackage"))));
             if (!isModulatorModule(packageId)) {
                 throw new IllegalArgumentException(
                         "source module is not a supported Grid modulator: " + sourceModuleId);
@@ -592,9 +843,9 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object module = requireModule(graph, moduleId);
-            Object descriptor = invokeNoArg(module, "hMc");
+            Object descriptor = invokeNoArg(module, sym("descriptor"));
             UUID packageId = UUID.fromString(
-                    String.valueOf(invokeNoArg(descriptor, "zRF")));
+                    String.valueOf(invokeNoArg(descriptor, sym("descriptorPackage"))));
             if (!isModulatorModule(packageId)) {
                 throw new IllegalArgumentException(
                         "module is not a supported Grid modulator: " + moduleId);
@@ -1005,15 +1256,15 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object module = requireModule(graph, instanceId);
-            int dx = Math.subtractExact(x, ((Number) invokeNoArg(module, "xtC")).intValue());
-            int dy = Math.subtractExact(y, ((Number) invokeNoArg(module, "zRF")).intValue());
+            int dx = Math.subtractExact(x, ((Number) invokeNoArg(module, sym("x"))).intValue());
+            int dy = Math.subtractExact(y, ((Number) invokeNoArg(module, sym("y"))).intValue());
             onUiThread(() -> {
                 try {
                     if (dx != 0 || dy != 0) {
                         moveMethod.invoke(graph, module, List.of(module), dx, dy, null);
                     }
-                    if (((Number) invokeNoArg(module, "xtC")).intValue() != x
-                            || ((Number) invokeNoArg(module, "zRF")).intValue() != y) {
+                    if (((Number) invokeNoArg(module, sym("x"))).intValue() != x
+                            || ((Number) invokeNoArg(module, sym("y"))).intValue() != y) {
                         throw new IllegalStateException("Bitwig did not move the Grid module");
                     }
                     completion.accept("{\"ok\":true,\"operation\":\"move\""
@@ -1060,8 +1311,8 @@ final class GridGraphAccess {
             Object graph = selectedGraph(cursorDevice);
             Object sourceModule = requireModule(graph, sourceModuleId);
             Object targetModule = requireModule(graph, targetModuleId);
-            Object sourcePort = requirePort(sourceModule, "ENU", sourcePortIndex, "output");
-            Object targetPort = requirePort(targetModule, "psx", targetPortIndex, "input");
+            Object sourcePort = requirePort(sourceModule, sym("outputs"), sourcePortIndex, "output");
+            Object targetPort = requirePort(targetModule, sym("inputs"), targetPortIndex, "input");
             onUiThread(() -> {
                 try {
                     setInputSource(targetPort, sourcePort);
@@ -1085,7 +1336,7 @@ final class GridGraphAccess {
         try {
             Object graph = selectedGraph(cursorDevice);
             Object targetModule = requireModule(graph, targetModuleId);
-            Object targetPort = requirePort(targetModule, "psx", targetPortIndex, "input");
+            Object targetPort = requirePort(targetModule, sym("inputs"), targetPortIndex, "input");
             onUiThread(() -> {
                 try {
                     setInputSource(targetPort, null);
@@ -1117,7 +1368,7 @@ final class GridGraphAccess {
         if (binding.enumeration()) {
             Object found = null;
             for (Object option : discreteOptions(parameter, binding)) {
-                if (text.equals(invokeNoArg(option, "WFU"))) {
+                if (text.equals(invokeNoArg(option, sym("optionLabel")))) {
                     if (found != null) {
                         throw new IllegalArgumentException("native enum label is ambiguous");
                     }
@@ -1127,7 +1378,7 @@ final class GridGraphAccess {
             if (found == null) {
                 throw new IllegalArgumentException("display_value must match an exact native enum label");
             }
-            value = ((Number) invokeNoArg(found, "Qrv")).doubleValue();
+            value = ((Number) invokeNoArg(found, sym("optionValue"))).doubleValue();
             display = text;
         } else if (binding.valueType() == double.class) {
             // Bitwig silently ignores unknown suffixes; reject them before native parsing.
@@ -1145,7 +1396,7 @@ final class GridGraphAccess {
         value = validateParameterValue(parameter, binding, value);
         return "{\"ok\":true,\"mutates\":false,\"revision\":" + string(revision)
                 + ",\"module_id\":" + string(moduleId)
-                + ",\"native_id\":" + string(invokeNoArg(module, "ftm"))
+                + ",\"native_id\":" + string(invokeNoArg(module, sym("nativeId")))
                 + ",\"parameter_id\":" + string(parameterId)
                 + ",\"type\":" + string(parameterType(binding))
                 + ",\"value\":" + value + ",\"display\":" + string(display) + "}";
@@ -1235,7 +1486,7 @@ final class GridGraphAccess {
     private static Set<UUID> moduleIdentities(Object graph) throws ReflectiveOperationException {
         Set<UUID> ids = new HashSet<>();
         for (Object module : moduleObjects(graph)) {
-            ids.add((UUID) invokeNoArg(module, "ftm"));
+            ids.add((UUID) invokeNoArg(module, sym("nativeId")));
         }
         return ids;
     }
@@ -1243,15 +1494,15 @@ final class GridGraphAccess {
     private static String firstNewModuleId(Object graph, Set<UUID> before)
             throws ReflectiveOperationException {
         for (Object module : moduleObjects(graph)) {
-            if (!before.contains((UUID) invokeNoArg(module, "ftm"))) {
-                return String.valueOf(invokeNoArg(module, "ax_"));
+            if (!before.contains((UUID) invokeNoArg(module, sym("nativeId")))) {
+                return String.valueOf(invokeNoArg(module, sym("id")));
             }
         }
         return null;
     }
 
     private static List<?> moduleObjects(Object graph) throws ReflectiveOperationException {
-        Object value = invokeNoArg(graph, "cg_");
+        Object value = invokeNoArg(graph, sym("graphModules"));
         if (!(value instanceof Stream<?> stream)) {
             throw new IllegalStateException("Grid module stream unavailable");
         }
@@ -1261,7 +1512,7 @@ final class GridGraphAccess {
     private static Object requireModule(Object graph, String instanceId)
             throws ReflectiveOperationException {
         for (Object module : moduleObjects(graph)) {
-            if (instanceId.equals(String.valueOf(invokeNoArg(module, "ax_")))) {
+            if (instanceId.equals(String.valueOf(invokeNoArg(module, sym("id"))))) {
                 return module;
             }
         }
@@ -1270,12 +1521,12 @@ final class GridGraphAccess {
 
     private static Object requireParameter(Object module, String parameterId)
             throws ReflectiveOperationException {
-        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, "nQH")) {
+        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, sym("parameters"))) {
             for (Iterator<?> it = stream.iterator(); it.hasNext();) {
                 Object parameter = it.next();
                 if (findParameterBinding(parameter) != null
-                        && parameterId.equals(invokeNoArg(parameter, "ax_"))
-                        && !String.valueOf(invokeNoArg(parameter, "jYf")).isEmpty()) {
+                        && parameterId.equals(invokeNoArg(parameter, sym("id")))
+                        && !String.valueOf(invokeNoArg(parameter, sym("path"))).isEmpty()) {
                     return parameter;
                 }
             }
@@ -1340,7 +1591,7 @@ final class GridGraphAccess {
         }
         if (binding.enumeration()) {
             for (Object option : discreteOptions(parameter, binding)) {
-                if (((Number) invokeNoArg(option, "Qrv")).intValue() == value) {
+                if (((Number) invokeNoArg(option, sym("optionValue"))).intValue() == value) {
                     return;
                 }
             }
@@ -1359,7 +1610,7 @@ final class GridGraphAccess {
     private static List<?> discreteOptions(Object parameter, ParameterBinding binding)
             throws ReflectiveOperationException {
         Object definition = invokeNoArg(parameter, binding.definition());
-        return (List<?>) invokeNoArg(definition, "gMQ");
+        return (List<?>) invokeNoArg(definition, sym("enumOptions"));
     }
 
     private static ParameterBinding findParameterBinding(Object parameter) {
@@ -1402,7 +1653,7 @@ final class GridGraphAccess {
     private static void setInputSource(Object input, Object output)
             throws ReflectiveOperationException {
         connectMethod.invoke(input, output);
-        if (invokeNoArg(input, "kqY") != output) {
+        if (invokeNoArg(input, sym("inputSource")) != output) {
             throw new IllegalStateException("Bitwig did not update the Grid connection");
         }
     }
@@ -1424,45 +1675,45 @@ final class GridGraphAccess {
     private static String module(Object module) throws ReflectiveOperationException {
         StringBuilder json = new StringBuilder("{\"class\":")
                 .append(string(module.getClass().getName()));
-        appendString(json, module, "instance_id", "ax_");
-        appendString(json, module, "native_id", "ftm");
+        appendString(json, module, "instance_id", sym("id"));
+        appendString(json, module, "native_id", sym("nativeId"));
         try {
-            Object descriptor = invokeNoArg(module, "hMc");
-            appendString(json, descriptor, "package_id", "zRF");
-            appendString(json, descriptor, "module_name", "liL");
+            Object descriptor = invokeNoArg(module, sym("descriptor"));
+            appendString(json, descriptor, "package_id", sym("descriptorPackage"));
+            appendString(json, descriptor, "module_name", sym("descriptorName"));
         } catch (Throwable ignored) {
             // The fixed Grid input/output modules have no package descriptor.
         }
-        appendInt(json, module, "x", "xtC");
-        appendInt(json, module, "y", "zRF");
-        appendPorts(json, module, "outputs", "ENU");
-        appendPorts(json, module, "inputs", "psx");
+        appendInt(json, module, "x", sym("x"));
+        appendInt(json, module, "y", sym("y"));
+        appendPorts(json, module, "outputs", sym("outputs"));
+        appendPorts(json, module, "inputs", sym("inputs"));
         appendParameters(json, module);
         return json.append('}').toString();
     }
 
     private static void appendParameters(StringBuilder json, Object module)
             throws ReflectiveOperationException {
-        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, "nQH")) {
+        try (Stream<?> stream = (Stream<?>) invokeNoArg(module, sym("parameters"))) {
             json.append(",\"parameters\":[");
             int index = 0;
             for (Iterator<?> it = stream.iterator(); it.hasNext();) {
                 Object parameter = it.next();
                 ParameterBinding binding = findParameterBinding(parameter);
                 if (binding == null
-                        || String.valueOf(invokeNoArg(parameter, "jYf")).isEmpty()) {
+                        || String.valueOf(invokeNoArg(parameter, sym("path"))).isEmpty()) {
                     continue;
                 }
                 Object current = invokeNoArg(parameter, binding.getter());
                 if (index++ > 0) {
                     json.append(',');
                 }
-                json.append("{\"id\":").append(string(invokeNoArg(parameter, "ax_")))
+                json.append("{\"id\":").append(string(invokeNoArg(parameter, sym("id"))))
                         .append(",\"type\":").append(string(parameterType(binding)))
                         .append(",\"label\":").append(string(current))
                         .append(",\"value\":").append(current);
                 appendParameterMetadata(json, parameter, binding);
-                json.append(",\"display\":").append(string(invokeNoArg(parameter, "DN1")));
+                json.append(",\"display\":").append(string(invokeNoArg(parameter, sym("display"))));
                 json.append('}');
             }
             json.append(']');
@@ -1498,8 +1749,8 @@ final class GridGraphAccess {
             if (index++ > 0) {
                 json.append(',');
             }
-            json.append("{\"value\":").append(invokeNoArg(option, "Qrv"))
-                    .append(",\"label\":").append(string(invokeNoArg(option, "WFU")))
+            json.append("{\"value\":").append(invokeNoArg(option, sym("optionValue")))
+                    .append(",\"label\":").append(string(invokeNoArg(option, sym("optionLabel"))))
                     .append('}');
         }
         json.append(']');
@@ -1518,8 +1769,8 @@ final class GridGraphAccess {
                 }
                 json.append("{\"index\":").append(index)
                         .append(",\"class\":").append(string(port.getClass().getName()))
-                        .append(",\"path\":").append(string(invokeNoArg(port, "jYf")))
-                        .append(",\"name\":").append(string(invokeNoArg(port, "ax_")));
+                        .append(",\"path\":").append(string(invokeNoArg(port, sym("path"))))
+                        .append(",\"name\":").append(string(invokeNoArg(port, sym("id"))));
                 if ("inputs".equals(key)) {
                     appendConnection(json, port, module);
                 }
@@ -1532,20 +1783,20 @@ final class GridGraphAccess {
 
     private static void appendConnection(StringBuilder json, Object input, Object targetModule)
             throws ReflectiveOperationException {
-        Object source = invokeNoArg(input, "kqY");
+        Object source = invokeNoArg(input, sym("inputSource"));
         if (source == null) {
             json.append(",\"connection\":null");
             return;
         }
         Object owner = ownerMethod.invoke(source, moduleType);
         if (owner == null
-                || invokeNoArg(owner, "VhA") != invokeNoArg(targetModule, "VhA")) {
+                || invokeNoArg(owner, sym("moduleGraph")) != invokeNoArg(targetModule, sym("moduleGraph"))) {
             throw new IllegalStateException("Grid connection has no source module in this graph");
         }
         json.append(",\"connection\":{\"source_port\":")
-                .append(string(invokeNoArg(source, "ax_")))
+                .append(string(invokeNoArg(source, sym("id"))))
                 .append(",\"source_module\":")
-                .append(string(invokeNoArg(owner, "ax_")))
+                .append(string(invokeNoArg(owner, sym("id"))))
                 .append('}');
     }
 
