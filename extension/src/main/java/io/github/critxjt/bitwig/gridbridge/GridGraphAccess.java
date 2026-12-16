@@ -288,6 +288,7 @@ final class GridGraphAccess {
     private static Method dispatchMethod;
     private static List<CatalogEntry> cachedCatalog;
     private static List<CatalogEntry> cachedDevices;
+    private static List<CatalogEntry> cachedDeviceModulators;
     private static Method parseDisplayMethod;
     private static Method formatDisplayMethod;
     private static EnumSet<?> numberFormatFlags;
@@ -371,6 +372,7 @@ final class GridGraphAccess {
         symbols = LAYOUTS.getOrDefault(version, Map.of());
         cachedCatalog = null;
         cachedDevices = null;
+        cachedDeviceModulators = null;
         hostModulatorProblem = "host-modulator hierarchy binding is unavailable";
         hostModulatorsAvailable = false;
         hostModulatorListMethod = null;
@@ -715,11 +717,13 @@ final class GridGraphAccess {
         }
         List<CatalogEntry> modules = new ArrayList<>();
         List<CatalogEntry> devices = new ArrayList<>();
+        List<CatalogEntry> deviceModulators = new ArrayList<>();
         for (Object entry : entries) {
             String kind = String.valueOf(invokeNoArg(entry, sym("catalogKind")));
             List<CatalogEntry> destination = switch (kind) {
                 case "MODULE" -> modules;
                 case "DEVICE" -> devices;
+                case "MODULATOR" -> deviceModulators;
                 default -> null;
             };
             if (destination != null) {
@@ -730,6 +734,7 @@ final class GridGraphAccess {
         }
         cachedCatalog = List.copyOf(modules);
         cachedDevices = List.copyOf(devices);
+        cachedDeviceModulators = List.copyOf(deviceModulators);
         return cachedCatalog;
     }
 
@@ -1087,6 +1092,22 @@ final class GridGraphAccess {
     static String deviceCatalog(String query) throws ReflectiveOperationException {
         moduleCatalogEntries();
         return catalog(query, cachedDevices, "devices");
+    }
+
+    /** Device-level modulators (LFO, ADSR, ...) for a device's modulator slots. */
+    static String deviceModulatorCatalog(String query) throws ReflectiveOperationException {
+        moduleCatalogEntries();
+        return catalog(query, cachedDeviceModulators, "modulators");
+    }
+
+    static boolean isDeviceModulatorPackage(UUID packageId) throws ReflectiveOperationException {
+        moduleCatalogEntries();
+        for (CatalogEntry entry : cachedDeviceModulators) {
+            if (packageId.equals(entry.packageId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isDevicePackage(UUID packageId) throws ReflectiveOperationException {

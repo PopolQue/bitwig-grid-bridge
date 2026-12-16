@@ -8,14 +8,14 @@ shows guarded changes before they are applied.
 
 [![Version 0.2.1 documentation](https://img.shields.io/badge/docs-0.2.1-d9ff74?style=flat-square&labelColor=12232d)](release-0.2.1.md)
 [![Bitwig Studio 6.1.1 · 6.1.4 · 6.2 Beta 1](https://img.shields.io/badge/Bitwig-6.1.1_·_6.1.4_·_6.2_Beta_1-48e9df?style=flat-square&labelColor=12232d)](installation.md)
-[![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](https://github.com/critx-jt/bitwig-grid-bridge/blob/main/LICENSE)
+[![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](https://github.com/PopolQue/bitwig-grid-bridge/blob/main/LICENSE)
 { .bridge-badges }
 
 ## First, make the connection
 
 Install the extension and use the read-only inspection procedure in the
-[quickstart](quickstart.md). The source targets **Bitwig Studio 6.1.1, 6.1.4 and
-6.2 Beta 1** with Controller API 25. Python 3.10 or newer is required for the example script;
+[quickstart](quickstart.md). The source builds for **Bitwig Studio 6.2 Beta 1** (Controller API 26, all features)
+and **6.1.1 / 6.1.4** (API 25, without the 6.2 live features). Python 3.10 or newer is required for the example script;
 an MCP client is optional. The running native endpoint must report protocol 4
 and the running MCP server's `tools/list` response is authoritative.
 
@@ -55,7 +55,7 @@ quality.
 | Look up modules or modulation sources | [Device inventory](grid-device-inventory.md) · [Modulator catalog](grid-modulator-catalog.md) |
 
 All bridge traffic stays local. The bridge intentionally does not implement
-native arranger note/clip/automation editing, MIDI import or voice
+arranger clip/note editing, automation points, MIDI file import or voice
 realization, live capture, audio rendering/export, or project save/new/load/
 delivery. Read the [integration boundaries](agent/index.md) before building
 automation around it.
