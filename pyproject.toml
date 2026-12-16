@@ -1,6 +1,6 @@
 [project]
 name = "bitwig-grid-bridge"
-version = "0.2.1"
+version = "0.3.0"
 description = "Companion MCP adapter for Bitwig Grid Bridge."
 authors = [{ name = "John Stanford", email = "787382+jxstanford@users.noreply.github.com" }]
 readme = "README.md"

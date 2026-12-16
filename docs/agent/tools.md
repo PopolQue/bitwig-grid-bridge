@@ -6,6 +6,7 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
   <a href="#core-and-grid-tools-30"><strong>Core and Grid</strong> <span>30 tools</span></a>
   <a href="#native-host-tools-14"><strong>Native host</strong> <span>14 tools</span></a>
+  <a href="#live-tools-12"><strong>Live clips, modulators and browser (Bitwig 6.2)</strong> <span>12 tools</span></a>
   <a href="#guarded-patch-session-tools-6"><strong>Guarded patch session</strong> <span>6 tools</span></a>
   <a href="#offline-composition-tools-5"><strong>Offline composition</strong> <span>5 tools</span></a>
   <a href="#offline-audio-tools-2"><strong>Offline audio</strong> <span>2 tools</span></a>
@@ -979,16 +980,17 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 ### grid_song_transport
 
-**Purpose.** Submit one guarded transport change; observe song state to verify completion.
+**Purpose.** Submit one guarded transport change, including project root key and scale (names from grid_song_state's root_key_options/scale_options; C#, Db accepted); observe song state to verify completion.
 
 **Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
 
 **Required arguments.** `expected_project_token`, `operation`
-**Optional arguments.** `position_beats`, `tempo_bpm`, `numerator`, `denominator`, `enabled`, `start_beats`, `duration_beats`, `confirm`, `cooperative`
+**Optional arguments.** `value`, `position_beats`, `tempo_bpm`, `numerator`, `denominator`, `enabled`, `start_beats`, `duration_beats`, `confirm`, `cooperative`
 
 **Registered argument contract.**
 - `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
-- `operation` — required; string; enum: `"play"`, `"continue"`, `"restart"`, `"stop"`, `"seek"`, `"tempo"`, `"meter"`, `"loop"`
+- `operation` — required; string; enum: `"play"`, `"continue"`, `"restart"`, `"stop"`, `"seek"`, `"tempo"`, `"meter"`, `"loop"`, `"root_key"`, `"scale"`
+- `value` — optional; string; min length: `1`; max length: `64`
 - `position_beats` — optional; number; minimum: `0`; maximum: `24576`
 - `tempo_bpm` — optional; number; minimum: `40`; maximum: `220`
 - `numerator` — optional; integer; minimum: `2`; maximum: `12`
@@ -1399,6 +1401,398 @@ Find a tool below for its arguments, example request, response, and recovery pat
 **Representative response shape (illustrative, not observed evidence).** The bridge's successful action object, normally carrying `ok: true` and host action/result fields; it is not a project-delivery response.
 
 **Recovery.** After an action may have run, read the affected state and list actions again; do not retry an ambiguous action because actions can open dialogs or change global state.
+
+## Live clips, modulators and browser (Bitwig 6.2) tools (12)
+
+### grid_clip_slots
+
+**Purpose.** List the launcher clip slots of one main-bank track: content, name, playing, queued and recording state.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** `track_index`
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- `track_index` — required; integer; minimum: `0`; maximum: `63`
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_clip_slots",
+  "arguments": {
+    "track_index": 0
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `track_index`, `track_name` and `slots`: one entry per launcher slot with `has_content`, `name`, `playing`, `playback_queued`, `recording` and `selected`.
+
+**Recovery.** Call `grid_song_state` or `grid_list_tracks` to confirm the track index still exists, then read the slots again.
+
+### grid_clip_read_notes
+
+**Purpose.** Read every note of one launcher clip with exact start beats, pitch, velocity, duration and expressions. Selects the clip in Bitwig's launcher to read it.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** `track_index`, `slot_index`
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- `track_index` — required; integer; minimum: `0`; maximum: `63`
+- `slot_index` — required; integer; minimum: `0`; maximum: `15`
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_clip_read_notes",
+  "arguments": {
+    "track_index": 0,
+    "slot_index": 1
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with loop/play range in beats, `count`, and `notes` with `start_beats`, `pitch`, `channel`, `velocity` (0-1), `duration_beats` and expression values; `observation` is a settled proxy read.
+
+**Recovery.** If the clip cursor does not bind or the selection changes, re-read `grid_clip_slots` and retry; never infer notes from a failed read.
+
+### grid_clip_create
+
+**Purpose.** Create an empty launcher clip in an empty slot, guarded by the current project token.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_project_token`, `track_index`, `slot_index`, `length_beats`
+**Optional arguments.** `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `track_index` — required; integer; minimum: `0`; maximum: `63`
+- `slot_index` — required; integer; minimum: `0`; maximum: `15`
+- `length_beats` — required; integer; minimum: `1`; maximum: `512`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_clip_create",
+  "arguments": {
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "track_index": 0,
+    "slot_index": 0,
+    "length_beats": 4,
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The bridge's submitted clip-creation object with `status: "submitted"`; confirm with `grid_clip_slots`.
+
+**Recovery.** On a stale project token or occupied slot, call `grid_song_state` and `grid_clip_slots`, then choose an empty slot with a fresh token.
+
+### grid_clip_write_notes
+
+**Purpose.** Write notes into an existing launcher clip. mode=replace clears the clip first; mode=add keeps existing notes. Note starts must share a grid (auto-detected from 4 beats down to 1/64, including triplets) unless step_beats is given.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_project_token`, `track_index`, `slot_index`, `mode`, `notes`
+**Optional arguments.** `step_beats`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `track_index` — required; integer; minimum: `0`; maximum: `63`
+- `slot_index` — required; integer; minimum: `0`; maximum: `15`
+- `mode` — required; string; enum: `"replace"`, `"add"`
+- `notes` — required; array; max items: `4096`
+  - Items: object
+    - Object members (additional properties rejected; required: `duration_beats`, `pitch`, `start_beats`, `velocity`):
+      - `start_beats` — required; number; minimum: `0`; maximum: `512`
+      - `pitch` — required; integer; minimum: `0`; maximum: `127`
+      - `velocity` — required; integer; minimum: `1`; maximum: `127`
+      - `duration_beats` — required; number; maximum: `512`; greater than: `0`
+      - `channel` — optional; integer; minimum: `0`; maximum: `15`
+- `step_beats` — optional; number; minimum: `0.015625`; maximum: `4`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_clip_write_notes",
+  "arguments": {
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "track_index": 0,
+    "slot_index": 0,
+    "mode": "replace",
+    "notes": [
+      {
+        "start_beats": 0,
+        "pitch": 60,
+        "velocity": 100,
+        "duration_beats": 0.5
+      }
+    ],
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted write object with `mode`, the chosen `step_beats` grid and `written` count; verify with `grid_clip_read_notes`.
+
+**Recovery.** After any error or uncertain result, call `grid_clip_read_notes` before retrying; `replace` mode clears the clip first, so prefer `add` when unsure.
+
+### grid_clip_control
+
+**Purpose.** Launch, stop, select (show in editor), clear all notes, duplicate content, or quantize (amount 0-1) one launcher clip.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_project_token`, `track_index`, `slot_index`, `operation`
+**Optional arguments.** `amount`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `track_index` — required; integer; minimum: `0`; maximum: `63`
+- `slot_index` — required; integer; minimum: `0`; maximum: `15`
+- `operation` — required; string; enum: `"launch"`, `"stop"`, `"select"`, `"clear"`, `"duplicate"`, `"quantize"`
+- `amount` — optional; number; minimum: `0`; maximum: `1`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_clip_control",
+  "arguments": {
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "track_index": 0,
+    "slot_index": 0,
+    "operation": "launch",
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted clip-operation object; launch/stop state is observable in `grid_clip_slots`.
+
+**Recovery.** Read `grid_clip_slots` (and `grid_clip_read_notes` after clear/duplicate/quantize) to verify; stops honour launch quantization, so `playing` may stay true briefly.
+
+### grid_automation_lanes
+
+**Purpose.** List automation lanes of the selected track with their parameter and current value. The public API exposes lanes, not automation points.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** `filter`
+
+**Registered argument contract.**
+- `filter` — optional; string; enum: `"all"`, `"mixer"`
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_automation_lanes",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with the selected `track_name`, `track_id`, `lanes` (name, parameter, normalized value, display) and `points_available: false`.
+
+**Recovery.** Select the intended track with `grid_select_track`, then read again; automation points are not available through the public API.
+
+### grid_list_modulation_sources
+
+**Purpose.** List the selected device's modulation sources (built-in and inserted modulators) with mapped state and live output value.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_list_modulation_sources",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `device_name` and `sources`, each with `name`, `mapped`, `mapping_mode` and live `output`.
+
+**Recovery.** If `device_exists` is false, select a device with `grid_navigate_device` and read again.
+
+### search_device_modulators
+
+**Purpose.** Search installed Bitwig device modulators (LFO, ADSR, Steps, ...) for their package UUIDs.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** `query`
+
+**Registered argument contract.**
+- `query` — optional; string
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "search_device_modulators",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `modulators`, each carrying a name and package UUID usable by `grid_insert_device_modulator`.
+
+**Recovery.** If no modulator matches, search with a shorter name; only installed Bitwig device modulators are listed.
+
+### grid_insert_device_modulator
+
+**Purpose.** Insert a known device modulator into the selected device's modulator slots, guarded by the current selection token.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `modulator_id`, `expected_selection_token`
+**Optional arguments.** `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `modulator_id` — required; string; format: `uuid`
+- `expected_selection_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_insert_device_modulator",
+  "arguments": {
+    "modulator_id": "00000000-0000-4000-8000-000000000000",
+    "expected_selection_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted modulator-insertion object with `modulator_id` and `device_name`; confirm with `grid_list_modulation_sources`.
+
+**Recovery.** On a stale selection token, call `grid_list_devices` for a fresh token; verify with `grid_list_modulation_sources`.
+
+### grid_browser_open
+
+**Purpose.** Open Bitwig's browser to insert content before/after/replacing the selected device, into its modulator slots, or at the start/end of the track's chain. Continue with grid_browser_control.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_selection_token`, `target`
+**Optional arguments.** `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_selection_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `target` — required; string; enum: `"before"`, `"after"`, `"replace"`, `"modulator"`, `"start"`, `"end"`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_browser_open",
+  "arguments": {
+    "expected_selection_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "target": "after",
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted browser-open object with the requested `target`; follow with `grid_browser_state`.
+
+**Recovery.** If a browser is already open, cancel it with `grid_browser_control`; on a stale selection token call `grid_list_devices`.
+
+### grid_browser_state
+
+**Purpose.** Read the open browser: title, content types, search text, result count and the first 32 results.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_browser_state",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `open`, `title`, `content_types`, `content_type_index`, `search_text`, `result_count` and up to 32 `results` with `index`, `name` and `selected`.
+
+**Recovery.** If `open` is false, call `grid_browser_open` first.
+
+### grid_browser_control
+
+**Purpose.** Drive the open browser: search text, choose a content type or result index, then commit (inserts the selected result; requires confirm) or cancel.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `operation`
+**Optional arguments.** `text`, `index`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `operation` — required; string; enum: `"search"`, `"content_type"`, `"select"`, `"commit"`, `"cancel"`
+- `text` — optional; string; max length: `256`
+- `index` — optional; integer; minimum: `0`; maximum: `63`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_browser_control",
+  "arguments": {
+    "operation": "search",
+    "text": "Delay"
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** For search/content_type/select, the refreshed browser state; for commit/cancel, a submitted object. Verify insertions with `grid_list_devices`.
+
+**Recovery.** Always check `grid_browser_state` before `commit`; use `cancel` to abandon without inserting, then verify the device chain with `grid_list_devices`.
 
 ## Guarded patch session tools (6)
 
@@ -1915,4 +2309,4 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 ## Explicitly unavailable capabilities
 
-The registered surface does not implement native arranger note/clip/automation editing, MIDI import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.
+The registered surface does not implement arranger clip/note editing, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.
