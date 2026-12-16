@@ -5,7 +5,7 @@
 
 Inspect and shape native Bitwig Grid patches through a local bridge. Use Python scripts directly, or connect an MCP client for preview-first musical work.
 
-[![Bitwig Studio 6.1.1](https://img.shields.io/badge/Bitwig-6.1.1-48e9df?style=flat-square&labelColor=12232d)](docs/installation.md)
+[![Bitwig Studio 6.1.1 · 6.1.4 · 6.2 Beta 1](https://img.shields.io/badge/Bitwig-6.1.1_·_6.1.4_·_6.2_Beta_1-48e9df?style=flat-square&labelColor=12232d)](docs/installation.md)
 [![CI status](https://img.shields.io/github/actions/workflow/status/critx-jt/bitwig-grid-bridge/main.yml?branch=main&style=flat-square&labelColor=12232d&label=checks)](https://github.com/critx-jt/bitwig-grid-bridge/actions/workflows/main.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](LICENSE)
 
@@ -13,7 +13,7 @@ Inspect and shape native Bitwig Grid patches through a local bridge. Use Python 
 
 ## Scope at a glance
 
-The current source targets **Bitwig Studio 6.1.1** and Controller API 25. The MCP server source registers 57 tools in five groups: native song/transport, track, mix, device, action, and Grid graph helpers; guarded Grid patch sessions; staged sound-shaping sessions; offline MIDI composition; and offline audio analysis. The source registration is a catalog, not a claim that a live Bitwig session has been accepted. The running server's `tools/list` response and the native `capabilities` response are authoritative for the session.
+The current source targets **Bitwig Studio 6.1.1, 6.1.4 and 6.2 Beta 1** with Controller API 25. Native Grid graph bindings are gated per exact build; see [tools/bitwig_remap](tools/bitwig_remap/README.md) to add one. The MCP server source registers 57 tools in five groups: native song/transport, track, mix, device, action, and Grid graph helpers; guarded Grid patch sessions; staged sound-shaping sessions; offline MIDI composition; and offline audio analysis. The source registration is a catalog, not a claim that a live Bitwig session has been accepted. The running server's `tools/list` response and the native `capabilities` response are authoritative for the session.
 
 Available native operations include:
 

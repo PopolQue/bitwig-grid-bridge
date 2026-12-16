@@ -1,4 +1,4 @@
-.PHONY: build-extension install-extension build-python release-bundle test test-python grid-compatibility-suite grid-compatibility-dry-run check docs-test docs
+.PHONY: build-extension install-extension remap verify-bindings build-python release-bundle test test-python grid-compatibility-suite grid-compatibility-dry-run check docs-test docs
 
 ifeq ($(shell uname -s),Darwin)
 BITWIG_EXTENSIONS_DIR ?= $(HOME)/Documents/Bitwig Studio/Extensions
@@ -13,6 +13,18 @@ install-extension: build-extension
 	@mkdir -p "$(BITWIG_EXTENSIONS_DIR)"
 	@cp extension/target/BitwigGridBridge.jar \
 		"$(BITWIG_EXTENSIONS_DIR)/BitwigGridBridge.bwextension"
+
+# Propose a private-symbol table for a new Bitwig build (see tools/bitwig_remap), e.g.
+#   make remap FROM=6.1.4 FROM_APP="/Applications/Bitwig Studio 5.app" TO_APP="/Applications/Bitwig Studio.app"
+remap:
+	@uv run python tools/bitwig_remap/remap.py --from-version "$(FROM)" \
+		--from-app "$(FROM_APP)" --to-app "$(TO_APP)" $(ARGS)
+
+# Check that a build's private bindings resolve, e.g.
+#   make verify-bindings APP="/Applications/Bitwig Studio 5.app"
+verify-bindings:
+	@uv run python tools/bitwig_remap/verify.py --app "$(APP)" \
+		--extension "$(or $(EXT),extension/target/BitwigGridBridge.jar)" $(ARGS)
 
 build-python:
 	@uv build
