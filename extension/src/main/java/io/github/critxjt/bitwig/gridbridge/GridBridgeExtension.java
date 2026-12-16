@@ -465,7 +465,9 @@ public final class GridBridgeExtension extends ControllerExtension {
 
     private String invokeAction(String[] parts) {
         require(parts, 2);
-        String id = parts[1];
+        // Many action ids contain single spaces ("Select All"); the command
+        // line is split on whitespace, so rejoin every word after "action".
+        String id = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length));
         return runOnHost(() -> {
             Action action = application.getAction(id);
             if (action == null) throw new IllegalArgumentException("unknown action: " + id);

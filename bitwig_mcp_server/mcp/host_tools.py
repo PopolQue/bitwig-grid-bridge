@@ -108,6 +108,15 @@ def _word(arguments: dict[str, Any], key: str) -> str:
     return value
 
 
+def _action_id(arguments: dict[str, Any]) -> str:
+    """Accept Bitwig action ids such as "Select All": single interior spaces only."""
+    value = arguments.get("action_id")
+    if (not isinstance(value, str) or not value or not value.isprintable()
+            or value != " ".join(value.split())):
+        raise ValueError("action_id must be an exact action id from grid_list_actions")
+    return value
+
+
 def _number(arguments: dict[str, Any], key: str, minimum: float, maximum: float) -> float:
     value = arguments.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
@@ -155,7 +164,7 @@ def execute(controller: BitwigOSCController, name: str, arguments: dict[str, Any
             raise ValueError("query must be a string")
         return controller.grid_actions(query)
     if name == "grid_invoke_action":
-        return controller.grid_invoke_action(_word(arguments, "action_id"))
+        return controller.grid_invoke_action(_action_id(arguments))
 
     if not controller._ensure_bridge_available():
         raise ValueError("Bitwig Grid bridge is unavailable")
