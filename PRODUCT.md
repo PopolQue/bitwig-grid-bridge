@@ -18,7 +18,7 @@ and minifies. Hosted on GitHub Pages. This stack was specified by the user's req
 
 Primary users are electronic-music producers using Bitwig Studio 6.1.1, 6.1.4 or 6.2 Beta 1 with the
 Bitwig Grid Bridge — a local MCP server/extension whose current source registers
-57 tools for inspecting and shaping Bitwig Grids, guarded public host controls,
+69 tools for inspecting and shaping Bitwig Grids, guarded public host controls,
 and bounded offline artifacts. They are hobbyists and semi-professionals
 building techno and electronic music with AI orchestration (Codex/CritX). They read
 documentation mid-session, often on a second screen while their DAW is open, looking

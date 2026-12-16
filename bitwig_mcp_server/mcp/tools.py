@@ -15,9 +15,9 @@ from mcp.types import TextContent, Tool
 
 from bitwig_mcp_server.osc.controller import BitwigOSCController
 from bitwig_mcp_server import grid_audio, grid_composition, grid_patch
-from bitwig_mcp_server.mcp import host_tools
+from bitwig_mcp_server.mcp import host_tools, live_tools
 
-_FEATURES = (host_tools, grid_patch, grid_composition, grid_audio)
+_FEATURES = (host_tools, live_tools, grid_patch, grid_composition, grid_audio)
 _GUARDED_GRID_WRITES = frozenset({
     "grid_insert_module", "grid_insert_modulator", "grid_set_module_parameter",
     "grid_set_modulator_parameter", "grid_connect_modules", "grid_connect_modulator",

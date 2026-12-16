@@ -95,13 +95,16 @@ jobs:
       - name: Build extension
         run: |
           make build-extension
-          cp extension/target/BitwigGridBridge.jar BitwigGridBridge.bwextension
+          cp extension/target/bitwig-6.2/BitwigGridBridge.jar BitwigGridBridge.bwextension
+          cp extension/target/bitwig-6.1/BitwigGridBridge-6.1.jar BitwigGridBridge-6.1.bwextension
 
       - name: Upload extension
         uses: actions/upload-artifact@v7.0.1
         with:
           name: BitwigGridBridge
-          path: BitwigGridBridge.bwextension
+          path: |
+            BitwigGridBridge.bwextension
+            BitwigGridBridge-6.1.bwextension
           if-no-files-found: error
 
   release:

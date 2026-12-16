@@ -7,7 +7,7 @@ Bug reports, focused fixes, and clearer examples are welcome. Include the Bitwig
 Use Python 3.10 or newer for the server, Python 3.11 or newer for release tooling, and Java 21 with Maven for the extension.
 
 ```bash
-git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+git clone https://github.com/PopolQue/bitwig-grid-bridge.git
 cd bitwig-grid-bridge
 uv sync --frozen
 make build-extension
