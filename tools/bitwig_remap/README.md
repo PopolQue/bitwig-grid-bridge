@@ -26,12 +26,15 @@ make remap FROM=6.1.4 FROM_APP="/Applications/Bitwig Studio 5.app" \
 # 2. Review rows marked REVIEW / CONFLICT / UNMAPPED (see below), then paste the
 #    printed "VERSION", layout(...) block into GridGraphAccess.LAYOUTS.
 
-# 3. Build the extension and check that every binding resolves.
+# 3. Build the matching variant and check that every binding resolves.
 make build-extension
-make verify-bindings APP="/Applications/Bitwig Studio.app"
+make verify-bindings APP="/Applications/Bitwig Studio.app" \
+    EXT=extension/target/bitwig-6.2/BitwigGridBridge.jar
 ```
 
 Bitwig 6.2 class files need Java 25 or newer for `verify.py` (`ARGS="--java-home ..."`).
+Use the variant whose Controller API the build supports: `bitwig-6.1` (API 25)
+for 6.1.x, `bitwig-6.2` (API 26) for 6.2.
 
 Finally, test in Bitwig: select a Grid device and read the graph
 (module x/y, ports, connections, parameter values and ranges).

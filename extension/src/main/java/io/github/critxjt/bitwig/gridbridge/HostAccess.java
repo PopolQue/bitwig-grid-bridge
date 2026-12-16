@@ -34,11 +34,11 @@ import java.util.concurrent.Callable;
 import java.util.function.Function;
 
 /**
- * Public Controller API 25 access for the song, mix, track, and selected-device
+ * Public Controller API 26 access for the song, mix, track, and selected-device
  * protocol families.
  *
  * <p>This class itself does not reflect into private Bitwig implementation
- * members.  Controller API 25 exposes a UUID-like {@link Channel#channelId()}
+ * members.  Controller API 26 exposes a UUID-like {@link Channel#channelId()}
  * for tracks/channels, while the installed native proxy additionally exposes
  * the public inherited {@code getDeepestTarget()} identity through a
  * document-thread read.  Device inventory still reports public
@@ -85,6 +85,7 @@ public final class HostAccess {
     private boolean nativeDocumentObservationAvailable;
     private final DeviceBank siblingDevices;
     private final Function<Callable<String>, String> scheduler;
+    private final LiveFeatures live;
 
     /**
      * Creates public host access.  The proxies are created during extension
@@ -115,6 +116,7 @@ public final class HostAccess {
         this.rootDeepestTargetMethod = findDeepestTargetMethod(rootTrack);
         this.siblingDevices = cursorDevice.createSiblingsDeviceBank(DEVICE_WINDOW_CAPACITY);
         markInterested();
+        this.live = Variant.liveFeatures(host, cursorTrack, cursorDevice, trackBank, scheduler, this);
     }
 
     /**
@@ -139,7 +141,7 @@ public final class HostAccess {
         if (separator >= 0) {
             token = token.substring(0, separator);
         }
-        return handlesToken(token);
+        return handlesToken(token) || LiveFeatures.COMMANDS.contains(lower(token));
     }
 
     /**
@@ -151,6 +153,11 @@ public final class HostAccess {
             throw new IllegalArgumentException("empty host command");
         }
         String command = lower(parts[0]);
+        if (LiveFeatures.COMMANDS.contains(command)) {
+            // Live commands schedule their own host tasks: some must wait for
+            // Bitwig to publish state between tasks (clip binding, browser).
+            return live.handle(command, parts);
+        }
         if (!handlesToken(command)) {
             throw new IllegalArgumentException("unsupported host command: " + parts[0]);
         }
@@ -323,6 +330,13 @@ public final class HostAccess {
                     transport.arrangerLoopDuration().set(duration);
                 }
                 transport.isArrangerLoopEnabled().set(enabled);
+            }
+            case "root-key", "scale" -> {
+                exact(parts, valueOffset + 1, operation + " requires a base64url NAME");
+                if (recordingState()) {
+                    throw new IllegalStateException(operation + " is rejected while recording");
+                }
+                live.setHarmony(operation, parts[valueOffset]);
             }
             default -> throw new IllegalArgumentException("unsupported transport operation: " + operation);
         }
@@ -697,7 +711,7 @@ public final class HostAccess {
     }
 
     private String songCapabilities() {
-        return "{\"public_controller_api\":true,\"api_version\":25"
+        return "{\"public_controller_api\":true,\"api_version\":" + Variant.API_VERSION
                 + ",\"song_state\":true,\"transport\":true,\"track_state\":true"
                 + ",\"mix_state\":true,\"mix_set\":true,\"device_inventory\":true"
                 + ",\"device_insert\":true,\"device_remove\":true"
@@ -734,6 +748,7 @@ public final class HostAccess {
         result.append(",\"metronome_enabled\":").append(transport.isMetronomeEnabled().get());
         result.append(",\"automation_override_active\":")
                 .append(transport.isAutomationOverrideActive().get());
+        live.appendHarmony(result);
         return result.append('}').toString();
     }
 
@@ -1072,6 +1087,26 @@ public final class HostAccess {
                 nativeSelectionTarget.get());
     }
 
+    /** JSON fragment (leading comma) describing the variant's live features. */
+    String liveCapabilities() {
+        return live.capabilities();
+    }
+
+    /** Host-thread project guard for {@link LiveFeatures}. */
+    void checkProjectToken(String expected) {
+        requireProjectToken(expected);
+    }
+
+    /** Host-thread selection guard for {@link LiveFeatures}. */
+    void checkSelectionToken(String expected) {
+        requireSelectionToken(expected);
+    }
+
+    /** Host-thread recording state for {@link LiveFeatures}. */
+    boolean isRecording() {
+        return recordingState();
+    }
+
     private void requireProjectToken(String expected) {
         if (expected == null || expected.isEmpty()) {
             throw new IllegalArgumentException("project token is required");
@@ -1338,7 +1373,7 @@ public final class HostAccess {
         }
     }
 
-    private static String channelId(Channel channel) {
+    static String channelId(Channel channel) {
         if (channel == null) {
             return null;
         }
@@ -1350,7 +1385,7 @@ public final class HostAccess {
         return channelId((Channel) track);
     }
 
-    private static boolean readBoolean(BooleanValue value) {
+    static boolean readBoolean(BooleanValue value) {
         return value != null && value.get();
     }
 
@@ -1358,7 +1393,7 @@ public final class HostAccess {
         return value == null ? 0 : value.get();
     }
 
-    private static String readString(StringValue value) {
+    static String readString(StringValue value) {
         return value == null ? null : value.get();
     }
 
@@ -1374,11 +1409,11 @@ public final class HostAccess {
         return Double.isFinite(value) ? Double.toString(value) : "null";
     }
 
-    private static String number(double value) {
+    static String number(double value) {
         return Double.isFinite(value) ? Double.toString(value) : "null";
     }
 
-    private static String json(String value) {
+    static String json(String value) {
         if (value == null) {
             return "null";
         }
@@ -1406,7 +1441,7 @@ public final class HostAccess {
         return result.append('"').toString();
     }
 
-    private static String digest(String value) {
+    static String digest(String value) {
         return java.util.HexFormat.of().formatHex(
                 DIGEST.get().digest(value.getBytes(StandardCharsets.UTF_8)));
     }
@@ -1419,23 +1454,23 @@ public final class HostAccess {
         source.append(value.length()).append(':').append(value);
     }
 
-    private static String lower(String value) {
+    static String lower(String value) {
         return value.toLowerCase(Locale.ROOT);
     }
 
-    private static void exact(String[] parts, int expectedLength, String message) {
+    static void exact(String[] parts, int expectedLength, String message) {
         if (parts.length != expectedLength) {
             throw new IllegalArgumentException(message);
         }
     }
 
-    private static void exactAtLeast(String[] parts, int minimumLength, String message) {
+    static void exactAtLeast(String[] parts, int minimumLength, String message) {
         if (parts.length < minimumLength) {
             throw new IllegalArgumentException(message);
         }
     }
 
-    private static int parseInt(String value, String label) {
+    static int parseInt(String value, String label) {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException error) {
@@ -1443,7 +1478,7 @@ public final class HostAccess {
         }
     }
 
-    private static double finiteDouble(String value, String label) {
+    static double finiteDouble(String value, String label) {
         final double parsed;
         try {
             parsed = Double.parseDouble(value);
@@ -1464,7 +1499,7 @@ public final class HostAccess {
         return parsed;
     }
 
-    private static boolean parseBoolean(String value, String label) {
+    static boolean parseBoolean(String value, String label) {
         if ("true".equals(value)) {
             return true;
         }

@@ -11,28 +11,30 @@ import java.util.UUID;
 
 /** Definition for the local Bitwig Grid bridge. */
 public final class GridBridgeExtensionDefinition extends ControllerExtensionDefinition {
-    private static final UUID ID = UUID.fromString("1c2d6d57-0d14-4d4d-9f2d-2a67bf7d89b1");
-
     @Override
-    public String getName() { return "Bitwig Grid Bridge"; }
+    public String getName() { return Variant.NAME; }
 
     @Override
     public String getAuthor() { return "critx-jt"; }
 
     @Override
-    public String getVersion() { return "0.2.1"; }
+    public String getVersion() { return "0.3.0"; }
 
     @Override
-    public UUID getId() { return ID; }
+    public UUID getId() { return Variant.ID; }
 
     @Override
-    public int getRequiredAPIVersion() { return 25; }
+    public int getRequiredAPIVersion() { return Variant.API_VERSION; }
+
+    /** Bitwig 6.2 marks automation lanes and other API 26 additions as beta. */
+    @Override
+    public boolean isUsingBetaAPI() { return Variant.BETA_API; }
 
     @Override
     public String getHardwareVendor() { return "bitwig-grid-bridge"; }
 
     @Override
-    public String getHardwareModel() { return "Bitwig Grid Bridge"; }
+    public String getHardwareModel() { return Variant.NAME; }
 
     @Override
     public int getNumMidiInPorts() { return 0; }

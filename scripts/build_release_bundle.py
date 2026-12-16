@@ -203,11 +203,15 @@ def check_extension(extension: Path, version: str) -> None:
         raise ValueError("built extension is stale; rebuild the extension for this version")
 
 
-def build_bundle(version: str, extension: Path, output: Path) -> tuple[Path, Path]:
+def build_bundle(
+    version: str, extension: Path, output: Path, legacy_extension: Path | None = None
+) -> tuple[Path, Path]:
     versions = source_versions()
     if versions != (version,) * len(versions):
         raise ValueError(f"source versions {versions} do not match release version {version}")
     check_extension(extension, version)
+    if legacy_extension is not None:
+        check_extension(legacy_extension, version)
     distributions = release_distributions(version)
 
     output.mkdir(parents=True, exist_ok=True)
@@ -223,13 +227,17 @@ def build_bundle(version: str, extension: Path, output: Path) -> tuple[Path, Pat
         for relative in public_bundle_files():
             copy_public_file(ROOT / relative, bundle / relative)
         copy_public_file(extension, bundle / "BitwigGridBridge.bwextension")
+        if legacy_extension is not None:
+            copy_public_file(legacy_extension, bundle / "BitwigGridBridge-6.1.bwextension")
         for distribution in distributions:
             copy_public_file(distribution, bundle / "python" / distribution.name)
         (bundle / "INSTALL.txt").write_text(
             f"""Bitwig Grid Bridge {version}
 
-1. Copy BitwigGridBridge.bwextension to your Bitwig Extensions folder.
-2. Restart Bitwig, then enable Bitwig Grid Bridge under Settings > Controllers.
+1. Copy BitwigGridBridge.bwextension (Bitwig 6.2) and/or
+   BitwigGridBridge-6.1.bwextension (Bitwig 6.1.x) to your Bitwig Extensions folder.
+2. Restart Bitwig, then enable "Bitwig Grid Bridge" (6.2) or
+   "Bitwig Grid Bridge (Bitwig 6.1)" under Settings > Controllers. Enable only one.
 3. From this directory, run `uv sync --frozen` and then `uv run bitwig-mcp`
    when an MCP client needs the optional adapter. Configure your MCP client
    locally; machine-specific .omp/mcp.json settings are not distributed.
@@ -255,13 +263,16 @@ stay local in data/. Only the explicitly authored examples are public fixtures.
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--extension", type=Path, required=True)
+    parser.add_argument("--extension", type=Path, required=True, help="Bitwig 6.2 build")
+    parser.add_argument("--extension-6-1", type=Path, help="optional Bitwig 6.1 build")
     parser.add_argument("--output", type=Path, default=ROOT / "release")
     args = parser.parse_args()
     standalone, archive = build_bundle(
         args.version,
         ROOT / args.extension if not args.extension.is_absolute() else args.extension,
         ROOT / args.output if not args.output.is_absolute() else args.output,
+        None if args.extension_6_1 is None
+        else ROOT / args.extension_6_1 if not args.extension_6_1.is_absolute() else args.extension_6_1,
     )
     print(standalone)
     print(archive)
