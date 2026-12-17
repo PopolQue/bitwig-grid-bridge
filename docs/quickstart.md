@@ -7,7 +7,7 @@ Get from an installed extension to a read-only live-device check without setting
 You need:
 
 - **Bitwig Studio 6.1.1, 6.1.4 or 6.2 Beta 1** for the version-gated native Grid surface. The
-  public bridge requires Controller API 25; see [compatibility](installation.md#requirements).
+  6.2 build requires Controller API 26 and the 6.1 build API 25; see [compatibility](installation.md#requirements).
 - **Python 3.10 or newer** for the verification script. It uses the standard
   library; no `uv`, Python packages, or MCP client are needed for this check.
 - **The full release bundle**, which supplies both the extension and the
@@ -15,7 +15,7 @@ You need:
 - A local account that can write to the Bitwig Studio Extensions directory.
 
 Keep a project copy for experiments. Download the matching
-`bitwig-grid-bridge-VERSION.zip` from [GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases),
+`bitwig-grid-bridge-VERSION.zip` from [GitHub Releases](https://github.com/PopolQue/bitwig-grid-bridge/releases),
 replace `VERSION` with the release number you downloaded, extract it, and open a
 terminal in its top-level folder. If the required release is not available, use
 the [advanced source-build alternative](#advanced-build-from-source) below.
@@ -76,7 +76,7 @@ path from the checkout root. The Makefile selects
 `~/Bitwig Studio/Extensions` on Linux:
 
 ```bash
-git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+git clone https://github.com/PopolQue/bitwig-grid-bridge.git
 cd bitwig-grid-bridge
 make install-extension
 ```
@@ -91,12 +91,12 @@ On Windows PowerShell, use Maven and copy the resulting extension explicitly;
 the Unix `make install-extension` path does not select a Windows directory:
 
 ```powershell
-git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+git clone https://github.com/PopolQue/bitwig-grid-bridge.git
 Set-Location bitwig-grid-bridge
 mvn -B -f extension/pom.xml package
 $extensions = Join-Path $HOME 'Documents\Bitwig Studio\Extensions'
 New-Item -ItemType Directory -Force $extensions | Out-Null
-Copy-Item .\extension\target\BitwigGridBridge.jar (Join-Path $extensions 'BitwigGridBridge.bwextension')
+Copy-Item .\extension\target\bitwig-6.2\BitwigGridBridge.jar (Join-Path $extensions 'BitwigGridBridge.bwextension')
 ```
 
 Keep the terminal in the checkout root for the verification command below.

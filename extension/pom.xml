@@ -5,11 +5,28 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.critxjt</groupId>
   <artifactId>bitwig-grid-bridge</artifactId>
-  <version>0.2.1</version>
+  <version>0.3.0</version>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Default variant: Bitwig 6.2 (Controller API 26). See the profiles below. -->
+    <bitwig.api.version>26</bitwig.api.version>
+    <bitwig.variant>bitwig-6.2</bitwig.variant>
+    <bitwig.variant.sources>src/api26/java</bitwig.variant.sources>
+    <bitwig.jar.name>BitwigGridBridge</bitwig.jar.name>
   </properties>
+  <profiles>
+    <!-- mvn package -P bitwig-6.1 : Bitwig 6.1.x build without API 26 features. -->
+    <profile>
+      <id>bitwig-6.1</id>
+      <properties>
+        <bitwig.api.version>25</bitwig.api.version>
+        <bitwig.variant>bitwig-6.1</bitwig.variant>
+        <bitwig.variant.sources>src/api25/java</bitwig.variant.sources>
+        <bitwig.jar.name>BitwigGridBridge-6.1</bitwig.jar.name>
+      </properties>
+    </profile>
+  </profiles>
   <repositories>
     <repository>
       <id>bitwig</id>
@@ -20,13 +37,34 @@
     <dependency>
       <groupId>com.bitwig</groupId>
       <artifactId>extension-api</artifactId>
-      <version>25</version>
+      <version>${bitwig.api.version}</version>
       <scope>provided</scope>
     </dependency>
   </dependencies>
   <build>
-    <finalName>BitwigGridBridge</finalName>
+    <finalName>${bitwig.jar.name}</finalName>
+    <!-- Separate output per variant so one build's classes never reach the other's jar. -->
+    <directory>${project.basedir}/target/${bitwig.variant}</directory>
     <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>add-variant-sources</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${bitwig.variant.sources}</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>

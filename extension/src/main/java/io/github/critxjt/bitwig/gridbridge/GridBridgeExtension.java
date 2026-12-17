@@ -63,7 +63,7 @@ public final class GridBridgeExtension extends ControllerExtension {
         GridGraphAccess.initialize(host.getHostVersion());
         cursorTrack = host.createCursorTrack(
                 "BitwigGridBridgeTrack", "Bitwig Grid Bridge cursor", 0, 0, true);
-        trackBank = host.createMainTrackBank(64, 8, 0);
+        trackBank = host.createMainTrackBank(64, 8, 16);
         for (int i = 0; i < trackBank.getCapacityOfBank(); i++) {
             trackBank.getItemAt(i).exists().markInterested();
             trackBank.getItemAt(i).name().markInterested();
@@ -254,6 +254,7 @@ public final class GridBridgeExtension extends ControllerExtension {
                 + ",\"mix_controls\":true,\"device_inventory\":true"
                 + ",\"guarded_device_mutations\":true,\"track_bank_capacity\":64"
                 + ",\"max_remote_controls\":" + CONTROL_COUNT
+                + hostAccess.liveCapabilities()
                 + ",\"grid_graph\":" + graph + "}";
     }
 

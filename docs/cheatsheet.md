@@ -1,6 +1,6 @@
 # Cheat sheet
 
-The current source catalog registers 57 MCP tools. Inspect the running
+The current source catalog registers 69 MCP tools. Inspect the running
 server's `tools/list` and native `capabilities` response; do not use a
 historical tool count or a copied extension file as live evidence.
 
@@ -143,6 +143,6 @@ amplifies a file. It is not live capture or audio rendering.
 - Never blindly replay a timed-out submitted operation.
 - Read back native host writes; `verified: false` is not completion.
 - Preserve project copies before destructive graph clear or host-wide undo.
-- Treat native arranger note/clip/automation editing, MIDI import/voice
+- Treat arranger clip/note editing, automation points, MIDI file import/voice
   realization, live capture, audio rendering/export, and project
   save/new/load/delivery as unavailable families.

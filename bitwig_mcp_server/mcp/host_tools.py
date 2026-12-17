@@ -27,9 +27,10 @@ def _tool(name: str, description: str, properties: dict[str, Any], required: lis
 def get_tools() -> list[Tool]:
     return [
         _tool("grid_song_state", "Observe project identity, transport, meter, loop and recording state.", {}, []),
-        _tool("grid_song_transport", "Submit one guarded transport change; observe song state to verify completion.", {
+        _tool("grid_song_transport", "Submit one guarded transport change, including project root key and scale (names from grid_song_state's root_key_options/scale_options; C#, Db accepted); observe song state to verify completion.", {
             "expected_project_token": _HASH,
-            "operation": {"type": "string", "enum": ["play", "continue", "restart", "stop", "seek", "tempo", "meter", "loop"]},
+            "operation": {"type": "string", "enum": ["play", "continue", "restart", "stop", "seek", "tempo", "meter", "loop", "root_key", "scale"]},
+            "value": {"type": "string", "minLength": 1, "maxLength": 64},
             "position_beats": {"type": "number", "minimum": 0, "maximum": 24576},
             "tempo_bpm": {"type": "number", "minimum": 40, "maximum": 220},
             "numerator": {"type": "integer", "minimum": 2, "maximum": 12},
@@ -209,12 +210,22 @@ def execute(controller: BitwigOSCController, name: str, arguments: dict[str, Any
             "seek": {"position_beats"}, "tempo": {"tempo_bpm"},
             "meter": {"numerator", "denominator"},
             "loop": {"enabled", "start_beats", "duration_beats"},
+            "root_key": {"value"}, "scale": {"value"},
         }
         if not isinstance(operation, str) or operation not in fields:
             raise ValueError("unsupported transport operation")
         irrelevant = set(arguments) - fields[operation] - {"operation", "expected_project_token", "confirm", "cooperative"}
         if irrelevant:
             raise ValueError(f"fields do not apply to {operation}: {sorted(irrelevant)}")
+        if operation in {"root_key", "scale"}:
+            value = arguments.get("value")
+            if not isinstance(value, str) or not value.strip() or len(value) > 64 or not value.isprintable():
+                raise ValueError(f"{operation} requires a printable value name")
+            encoded = base64.urlsafe_b64encode(value.strip().encode("utf-8")).decode("ascii")
+            return bridge.request(
+                f"song-transport {_hash(arguments, 'expected_project_token')} "
+                f"{operation.replace('_', '-')} {encoded}"
+            )
         command = f"song-transport {_hash(arguments, 'expected_project_token')} {operation}"
         if operation == "seek":
             command += f" {_number(arguments, 'position_beats', 0, 24576)}"
