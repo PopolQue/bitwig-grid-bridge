@@ -49,7 +49,8 @@ final class Variant {
             public String capabilities() {
                 return ",\"api_version\":25,\"launcher_clips\":false,\"clip_notes\":false"
                         + ",\"automation_lanes\":false,\"automation_points\":false"
-                        + ",\"device_modulators\":false,\"song_harmony\":false,\"insert_browser\":false";
+                        + ",\"device_modulators\":false,\"song_harmony\":false,\"insert_browser\":false"
+                        + ",\"arranger_clip_notes\":false";
             }
         };
     }
