@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC_PATH = ROOT / "docs" / "agent" / "tools.md"
-EXPECTED_TOOL_COUNT = 69
+EXPECTED_TOOL_COUNT = 80
 TOKEN = "0" * 64
 UUID = "00000000-0000-4000-8000-000000000000"
 
@@ -28,7 +28,7 @@ UUID = "00000000-0000-4000-8000-000000000000"
 # from the same registrations used by the server rather than a second tool
 # inventory maintained in this document.
 from bitwig_mcp_server import grid_audio, grid_composition, grid_patch  # noqa: E402
-from bitwig_mcp_server.mcp import host_tools, live_tools  # noqa: E402
+from bitwig_mcp_server.mcp import host_tools, live_tools, project_tools  # noqa: E402
 from bitwig_mcp_server.mcp.tools import get_bitwig_tools  # noqa: E402
 
 
@@ -36,6 +36,7 @@ FAMILY_ORDER: tuple[tuple[str, str], ...] = (
     ("Core and Grid", "core"),
     ("Native host", "host"),
     ("Live clips, modulators and browser (Bitwig 6.2)", "live"),
+    ("Project structure, audition and remote controls", "project"),
     ("Guarded patch session", "patch"),
     ("Offline composition", "composition"),
     ("Offline audio", "audio"),
@@ -44,6 +45,7 @@ FAMILY_ANCHOR_PREFIX: dict[str, str] = {
     "core": "core-and-grid-tools",
     "host": "native-host-tools",
     "live": "live-tools",
+    "project": "project-tools",
     "patch": "guarded-patch-session-tools",
     "composition": "offline-composition-tools",
     "audio": "offline-audio-tools",
@@ -59,6 +61,17 @@ PURPOSE_OVERRIDES: dict[str, str] = {
 # These are editorial explanations of implementation behavior, not replacements
 # for schema facts.  Every generated section has one explicit recovery action.
 RECOVERY: dict[str, str] = {
+    "grid_arranger_clip": "If `exists` is false, ask the user to select an arranger clip in Bitwig; the API cannot select one by position.",
+    "grid_arranger_read_notes": "If no clip is selected or the selection changes during the read, call `grid_arranger_clip` and retry; never infer notes from a failed read.",
+    "grid_arranger_write_notes": "On a stale project or arranger clip token, call `grid_song_state` and `grid_arranger_clip` for fresh tokens; verify with `grid_arranger_read_notes`.",
+    "grid_arranger_clip_control": "On a stale token, re-read `grid_song_state` and `grid_arranger_clip`; verify the edit with `grid_arranger_read_notes`.",
+    "grid_track_structure": "On a stale project token call `grid_song_state` for a fresh one; verify the change with `grid_list_tracks`, and undo with `grid_project_undo` if it went wrong.",
+    "grid_scenes": "Only the first 16 scenes are listed; if a scene is missing, check `scene_count`.",
+    "grid_scene_control": "On a stale project token call `grid_song_state`; verify with `grid_scenes`. If `create` reports no action, check `grid_list_actions` for a scene action.",
+    "grid_audition": "If notes keep sounding, call again with `stop: true`; an audition needs an instrument on the track to be audible.",
+    "grid_remote_controls": "If `device_exists` is false, select a device with `grid_navigate_device` and read again.",
+    "grid_remote_control_edit": "On a stale selection token call `get_selected_device_state` for a fresh one; verify with `grid_remote_controls`. Controls can only be set when `mapped` is true.",
+    "grid_cue_markers": "On a stale project token call `grid_song_state`; verify with operation `list`. Marker indexes shift after add or delete, so list again before the next edit.",
     "grid_clip_slots": "Call `grid_song_state` or `grid_list_tracks` to confirm the track index still exists, then read the slots again.",
     "grid_clip_read_notes": "If the clip cursor does not bind or the selection changes, re-read `grid_clip_slots` and retry; never infer notes from a failed read.",
     "grid_clip_create": "On a stale project token or occupied slot, call `grid_song_state` and `grid_clip_slots`, then choose an empty slot with a fresh token.",
@@ -131,6 +144,17 @@ RECOVERY: dict[str, str] = {
 }
 
 RESPONSE: dict[str, str] = {
+    "grid_arranger_clip": "An object with `exists`; when true, `track_id`, `track_name`, loop and play range in beats, and the `arranger_clip_token` that guards writes.",
+    "grid_arranger_read_notes": "The arranger clip state plus `count` and `notes` in the same format as `grid_clip_read_notes`; start beats are relative to the clip.",
+    "grid_arranger_write_notes": "The submitted write object with `mode`, the chosen `step_beats` grid and `written` count; verify with `grid_arranger_read_notes`.",
+    "grid_arranger_clip_control": "The submitted arranger clip operation object with `operation` and `track_name`.",
+    "grid_track_structure": "The submitted track operation object; read `grid_list_tracks` to observe the result.",
+    "grid_scenes": "An object with `scene_count`, `window` and `scenes`, each with `scene_index`, `name` and `clip_count`.",
+    "grid_scene_control": "The submitted scene operation object; read `grid_scenes` to observe the result.",
+    "grid_audition": "An object with `notes` sent and `duration_ms` before release, or `released` for `stop`.",
+    "grid_remote_controls": "An object with `device_exists`, `page_count`, `selected_page_index`, `page_name`, `pages` and 8 `controls` with `slot`, `mapped`, `name`, `value` and `display_value`.",
+    "grid_remote_control_edit": "The submitted remote-control operation object; read `grid_remote_controls` to observe the result.",
+    "grid_cue_markers": "For `list`, an object with `marker_count`, `play_position_beats` and `markers` (`marker_index`, `name`, `position_beats`); otherwise a submitted operation object.",
     "grid_clip_slots": "An object with `track_index`, `track_name` and `slots`: one entry per launcher slot with `has_content`, `name`, `playing`, `playback_queued`, `recording` and `selected`.",
     "grid_clip_read_notes": "An object with loop/play range in beats, `count`, and `notes` with `start_beats`, `pitch`, `channel`, `velocity` (0-1), `duration_beats` and expression values; `observation` is a settled proxy read.",
     "grid_clip_create": "The bridge's submitted clip-creation object with `status: \"submitted\"`; confirm with `grid_clip_slots`.",
@@ -204,6 +228,16 @@ RESPONSE: dict[str, str] = {
 
 
 EXAMPLE_OVERRIDES: dict[str, dict[str, Any]] = {
+    "grid_arranger_write_notes": {
+        "expected_project_token": TOKEN, "arranger_clip_token": TOKEN, "mode": "add",
+        "notes": [{"start_beats": 0, "pitch": 60, "velocity": 100, "duration_beats": 1}], "confirm": True,
+    },
+    "grid_arranger_clip_control": {"expected_project_token": TOKEN, "arranger_clip_token": TOKEN, "operation": "transpose", "semitones": 12, "confirm": True},
+    "grid_track_structure": {"operation": "create", "expected_project_token": TOKEN, "kind": "instrument", "position": -1, "confirm": True},
+    "grid_scene_control": {"operation": "rename", "expected_project_token": TOKEN, "scene_index": 0, "name": "Intro", "confirm": True},
+    "grid_audition": {"track_index": 0, "notes": [{"pitch": 60}, {"pitch": 64}, {"pitch": 67}], "duration_ms": 1500},
+    "grid_remote_control_edit": {"operation": "rename", "expected_selection_token": TOKEN, "slot": 0, "name": "Cutoff", "confirm": True},
+    "grid_cue_markers": {"operation": "list"},
     "grid_clip_create": {"expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "length_beats": 4, "confirm": True},
     "grid_clip_write_notes": {
         "expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "mode": "replace",
@@ -324,13 +358,14 @@ def _family_sets() -> dict[str, frozenset[str]]:
     feature_sets = {
         "host": host_tools.TOOL_NAMES,
         "live": live_tools.TOOL_NAMES,
+        "project": project_tools.TOOL_NAMES,
         "patch": grid_patch.TOOL_NAMES,
         "composition": grid_composition.TOOL_NAMES,
         "audio": grid_audio.TOOL_NAMES,
     }
     claimed: set[str] = set()
     result: dict[str, frozenset[str]] = {}
-    for key in ("host", "live", "patch", "composition", "audio"):
+    for key in ("host", "live", "project", "patch", "composition", "audio"):
         values = frozenset(feature_sets[key])
         if claimed.intersection(values):
             raise RuntimeError(f"tool appears in multiple feature families: {sorted(claimed.intersection(values))}")
@@ -786,7 +821,7 @@ def render_document() -> str:
         [
             "## Explicitly unavailable capabilities",
             "",
-            "The registered surface does not implement arranger clip/note editing, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.",
+            "The registered surface does not implement creating, selecting or moving arranger clips (notes of the arranger clip the user selected are editable with the `grid_arranger_*` tools), mapping parameters to remote controls, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.",
             "",
         ]
     )

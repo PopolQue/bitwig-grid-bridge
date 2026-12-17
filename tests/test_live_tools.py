@@ -27,9 +27,9 @@ def _note(start, pitch=60, velocity=100, duration=0.25, **extra):
 
 def test_live_tools_are_registered_once():
     names = [tool.name for tool in get_bitwig_tools()]
-    assert len(names) == len(set(names)) == 69
+    assert len(names) == len(set(names)) == 80
     assert live_tools.TOOL_NAMES <= set(names)
-    assert len(live_tools.TOOL_NAMES) == 12
+    assert len(live_tools.TOOL_NAMES) == 16
 
 
 @pytest.mark.parametrize(("starts", "step"), [
@@ -76,6 +76,10 @@ def test_invalid_notes_are_rejected(notes, step):
                                       "expected_selection_token": TOKEN}),
     ("grid_browser_open", {"expected_selection_token": TOKEN, "target": "after"}),
     ("grid_browser_control", {"operation": "commit"}),
+    ("grid_arranger_write_notes", {"expected_project_token": TOKEN, "arranger_clip_token": TOKEN,
+                                   "mode": "add", "notes": [_note(0)]}),
+    ("grid_arranger_clip_control", {"expected_project_token": TOKEN, "arranger_clip_token": TOKEN,
+                                    "operation": "clear"}),
 ])
 @pytest.mark.parametrize("authority", [{}, {"confirm": False}, {"confirm": "true"}])
 async def test_live_writes_need_boolean_authority(name, arguments, authority):
@@ -107,6 +111,17 @@ async def test_live_writes_need_boolean_authority(name, arguments, authority):
     ("grid_song_transport", {"expected_project_token": TOKEN, "operation": "scale", "value": "Dorian",
                              "confirm": True},
      f"song-transport {TOKEN} scale " + base64.urlsafe_b64encode(b"Dorian").decode()),
+    ("grid_arranger_clip", {}, "arranger-clip"),
+    ("grid_arranger_read_notes", {}, "arranger-notes"),
+    ("grid_arranger_write_notes", {"expected_project_token": TOKEN, "arranger_clip_token": "1" * 64,
+                                   "mode": "add", "notes": [_note(1, pitch=62, duration=1)], "confirm": True},
+     f"arranger-notes-write {TOKEN} {'1' * 64} add 1.0 1,62,100,1.0,0"),
+    ("grid_arranger_clip_control", {"expected_project_token": TOKEN, "arranger_clip_token": TOKEN,
+                                    "operation": "transpose", "semitones": -12, "confirm": True},
+     f"arranger-clip-edit {TOKEN} {TOKEN} transpose -12"),
+    ("grid_arranger_clip_control", {"expected_project_token": TOKEN, "arranger_clip_token": TOKEN,
+                                    "operation": "duplicate_content", "cooperative": True},
+     f"arranger-clip-edit {TOKEN} {TOKEN} duplicate_content"),
 ])
 async def test_live_tools_send_exact_bridge_commands(name, arguments, command):
     controller, bridge = _controller()
@@ -125,5 +140,20 @@ async def test_clip_control_rejects_mismatched_fields(arguments):
     controller, bridge = _controller()
     await execute_tool(controller, "grid_clip_control", {
         "expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "confirm": True, **arguments,
+    })
+    bridge.request.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("arguments", [
+    {"operation": "transpose"},
+    {"operation": "transpose", "semitones": 0},
+    {"operation": "quantize", "semitones": 2},
+    {"operation": "clear", "amount": 0.5},
+])
+async def test_arranger_clip_control_rejects_mismatched_fields(arguments):
+    controller, bridge = _controller()
+    await execute_tool(controller, "grid_arranger_clip_control", {
+        "expected_project_token": TOKEN, "arranger_clip_token": TOKEN, "confirm": True, **arguments,
     })
     bridge.request.assert_not_called()

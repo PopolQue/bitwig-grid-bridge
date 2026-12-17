@@ -4,7 +4,7 @@ This page summarizes the current bridge surface for producers. The detailed
 agent procedures are in [Agent workflows](agent/workflows.md); the exact MCP
 schemas are in the [tool reference](agent/tools.md).
 
-The source currently registers 69 MCP tools. That number describes the source
+The source currently registers 80 MCP tools. That number describes the source
 catalog, not live acceptance. Check the running server's `tools/list` and the
 native protocol-4 `capabilities` response before relying on a capability.
 
