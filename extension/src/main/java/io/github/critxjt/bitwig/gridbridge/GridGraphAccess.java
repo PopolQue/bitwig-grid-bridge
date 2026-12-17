@@ -1468,6 +1468,15 @@ final class GridGraphAccess {
     }
 
 
+    /** Whether the cursor device currently resolves to a document target. */
+    static boolean hasSelectedTarget(CursorDevice cursorDevice) {
+        try {
+            return readOnDocumentThread(() -> invokeNoArg(cursorDevice, "getDeepestTarget") != null);
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
     private static Object selectedTarget(CursorDevice cursorDevice)
             throws ReflectiveOperationException {
         requireSupportedRuntime();
