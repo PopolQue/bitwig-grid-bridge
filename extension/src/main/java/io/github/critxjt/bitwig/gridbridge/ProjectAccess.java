@@ -73,6 +73,7 @@ final class ProjectAccess {
             ControllerHost host,
             TrackBank trackBank,
             CursorDevice cursorDevice,
+            CursorRemoteControlsPage remotePage,
             Application application,
             Transport transport,
             Function<Callable<String>, String> scheduler,
@@ -108,7 +109,9 @@ final class ProjectAccess {
         }
 
         cursorDevice.exists().markInterested();
-        remotePage = cursorDevice.createCursorRemoteControlsPage(REMOTE_CONTROLS);
+        // Bitwig allows one selection-following remote-controls page per cursor
+        // device, so this shares the extension's page instead of creating one.
+        this.remotePage = remotePage;
         remotePage.pageNames().markInterested();
         remotePage.pageCount().markInterested();
         remotePage.selectedPageIndex().markInterested();

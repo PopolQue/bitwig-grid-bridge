@@ -112,7 +112,8 @@ public final class GridBridgeExtension extends ControllerExtension {
             parameter.displayedValue().markInterested();
         }
         hostAccess = new HostAccess(
-                host, cursorTrack, cursorDevice, trackBank, application, project, this::runOnHost);
+                host, cursorTrack, cursorDevice, remotePage, trackBank, application, project,
+                this::runOnHost);
 
         clients = Executors.newCachedThreadPool(r -> {
             Thread thread = new Thread(r, "bitwig-grid-bridge-client");
