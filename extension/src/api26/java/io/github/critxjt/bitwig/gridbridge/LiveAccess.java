@@ -68,6 +68,9 @@ final class LiveAccess implements LiveFeatures {
     private final BrowserResultsItemBank browserResults;
     /** Observed note steps of the cursor clip keyed by channel/x/key; host thread only. */
     private final Map<Long, NoteStep> steps = new HashMap<>();
+    /** The arranger clip the user selected, and its observed note steps. */
+    private final Clip arrangerClip;
+    private final Map<Long, NoteStep> arrangerSteps = new HashMap<>();
 
     LiveAccess(
             ControllerHost host,
@@ -104,14 +107,21 @@ final class LiveAccess implements LiveFeatures {
         cursorClip.isLoopEnabled().markInterested();
         cursorClip.getPlayStart().markInterested();
         cursorClip.getPlayStop().markInterested();
-        cursorClip.addNoteStepObserver(step -> {
-            long key = stepKey(step.channel(), step.x(), step.y());
-            if (step.state() == NoteStep.State.NoteOn) {
-                steps.put(key, step);
-            } else {
-                steps.remove(key);
-            }
-        });
+        observeSteps(cursorClip, steps);
+
+        arrangerClip = host.createArrangerCursorClip(GRID_STEPS, GRID_KEYS);
+        arrangerClip.setStepSize(READ_STEP_BEATS);
+        arrangerClip.scrollToKey(0);
+        arrangerClip.scrollToStep(0);
+        arrangerClip.exists().markInterested();
+        arrangerClip.getTrack().channelId().markInterested();
+        arrangerClip.getTrack().name().markInterested();
+        arrangerClip.getLoopStart().markInterested();
+        arrangerClip.getLoopLength().markInterested();
+        arrangerClip.isLoopEnabled().markInterested();
+        arrangerClip.getPlayStart().markInterested();
+        arrangerClip.getPlayStop().markInterested();
+        observeSteps(arrangerClip, arrangerSteps);
 
         for (int t = 0; t < trackBank.getCapacityOfBank(); t++) {
             Track track = trackBank.getItemAt(t);
@@ -174,7 +184,8 @@ final class LiveAccess implements LiveFeatures {
     public String capabilities() {
         return ",\"api_version\":26,\"launcher_clips\":true,\"clip_notes\":true"
                 + ",\"automation_lanes\":true,\"automation_points\":false"
-                + ",\"device_modulators\":true,\"song_harmony\":true,\"insert_browser\":true";
+                + ",\"device_modulators\":true,\"song_harmony\":true,\"insert_browser\":true"
+                + ",\"arranger_clip_notes\":true";
     }
 
     // ------------------------------------------------------------- harmony
@@ -251,6 +262,13 @@ final class LiveAccess implements LiveFeatures {
                 yield host(this::browserStateOnHost);
             }
             case "browser-control" -> browserControl(parts);
+            case "arranger-clip" -> {
+                HostAccess.exact(parts, 1, "arranger-clip takes no arguments");
+                yield host(() -> arrangerClipState(new StringBuilder("{\"ok\":true")).append('}').toString());
+            }
+            case "arranger-notes" -> arrangerNotes(parts);
+            case "arranger-notes-write" -> arrangerNotesWrite(parts);
+            case "arranger-clip-edit" -> arrangerClipEdit(parts);
             default -> throw new IllegalArgumentException("unsupported live command: " + command);
         };
     }
@@ -316,10 +334,6 @@ final class LiveAccess implements LiveFeatures {
         settle();
         return host(() -> {
             requireBound(trackIndex, slotIndex);
-            List<NoteStep> notes = new ArrayList<>(new TreeMap<>(steps).values());
-            notes.sort((a, b) -> a.x() != b.x() ? Integer.compare(a.x(), b.x())
-                    : a.y() != b.y() ? Integer.compare(a.y(), b.y())
-                    : Integer.compare(a.channel(), b.channel()));
             StringBuilder json = new StringBuilder("{\"ok\":true");
             json.append(",\"track_index\":").append(trackIndex);
             json.append(",\"slot_index\":").append(slotIndex);
@@ -329,33 +343,7 @@ final class LiveAccess implements LiveFeatures {
             json.append(",\"loop_length_beats\":").append(HostAccess.number(cursorClip.getLoopLength().get()));
             json.append(",\"play_start_beats\":").append(HostAccess.number(cursorClip.getPlayStart().get()));
             json.append(",\"play_stop_beats\":").append(HostAccess.number(cursorClip.getPlayStop().get()));
-            json.append(",\"step_beats\":").append(HostAccess.number(READ_STEP_BEATS));
-            json.append(",\"window_beats\":").append(HostAccess.number(GRID_STEPS * READ_STEP_BEATS));
-            json.append(",\"count\":").append(notes.size());
-            json.append(",\"notes\":[");
-            for (int i = 0; i < notes.size(); i++) {
-                NoteStep note = notes.get(i);
-                if (i > 0) {
-                    json.append(',');
-                }
-                json.append("{\"start_beats\":").append(HostAccess.number(
-                                (note.x() + note.offset()) * READ_STEP_BEATS))
-                        .append(",\"step\":").append(note.x())
-                        .append(",\"step_offset\":").append(HostAccess.number(note.offset()))
-                        .append(",\"pitch\":").append(note.y())
-                        .append(",\"channel\":").append(note.channel())
-                        .append(",\"velocity\":").append(HostAccess.number(note.velocity()))
-                        .append(",\"duration_beats\":").append(HostAccess.number(note.duration()))
-                        .append(",\"muted\":").append(note.isMuted())
-                        .append(",\"gain\":").append(HostAccess.number(note.gain()))
-                        .append(",\"pan\":").append(HostAccess.number(note.pan()))
-                        .append(",\"timbre\":").append(HostAccess.number(note.timbre()))
-                        .append(",\"pressure\":").append(HostAccess.number(note.pressure()))
-                        .append(",\"transpose\":").append(HostAccess.number(note.transpose()))
-                        .append(",\"chance\":").append(note.isChanceEnabled()
-                                ? HostAccess.number(note.chance()) : "null")
-                        .append('}');
-            }
+            appendNotes(json, steps);
             json.append("],\"observation\":\"settled_proxy_read\"}");
             return json.toString();
         });
@@ -384,15 +372,7 @@ final class LiveAccess implements LiveFeatures {
             guards.checkProjectToken(token);
             rejectWhileRecording("note writing");
             requireBound(trackIndex, slotIndex);
-            if (mode.equals("replace")) {
-                cursorClip.clearSteps();
-            }
-            cursorClip.setStepSize(stepBeats);
-            for (NoteSpec note : notes) {
-                cursorClip.setStep(note.channel(), note.step(), note.pitch(),
-                        note.velocity(), note.duration());
-            }
-            cursorClip.setStepSize(READ_STEP_BEATS);
+            writeNotes(cursorClip, mode, stepBeats, notes);
             return submitted("clip_notes_write", trackIndex, slotIndex)
                     .append(",\"mode\":").append(HostAccess.json(mode))
                     .append(",\"step_beats\":").append(HostAccess.number(stepBeats))
@@ -488,6 +468,196 @@ final class LiveAccess implements LiveFeatures {
         });
     }
 
+    /** Appends step grid, count and sorted notes of one observed clip (host thread). */
+    private static void appendNotes(StringBuilder json, Map<Long, NoteStep> observed) {
+        List<NoteStep> notes = new ArrayList<>(new TreeMap<>(observed).values());
+        notes.sort((a, b) -> a.x() != b.x() ? Integer.compare(a.x(), b.x())
+                : a.y() != b.y() ? Integer.compare(a.y(), b.y())
+                : Integer.compare(a.channel(), b.channel()));
+        json.append(",\"step_beats\":").append(HostAccess.number(READ_STEP_BEATS));
+        json.append(",\"window_beats\":").append(HostAccess.number(GRID_STEPS * READ_STEP_BEATS));
+        json.append(",\"count\":").append(notes.size());
+        json.append(",\"notes\":[");
+        for (int i = 0; i < notes.size(); i++) {
+            NoteStep note = notes.get(i);
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append("{\"start_beats\":").append(HostAccess.number(
+                            (note.x() + note.offset()) * READ_STEP_BEATS))
+                    .append(",\"step\":").append(note.x())
+                    .append(",\"step_offset\":").append(HostAccess.number(note.offset()))
+                    .append(",\"pitch\":").append(note.y())
+                    .append(",\"channel\":").append(note.channel())
+                    .append(",\"velocity\":").append(HostAccess.number(note.velocity()))
+                    .append(",\"duration_beats\":").append(HostAccess.number(note.duration()))
+                    .append(",\"muted\":").append(note.isMuted())
+                    .append(",\"gain\":").append(HostAccess.number(note.gain()))
+                    .append(",\"pan\":").append(HostAccess.number(note.pan()))
+                    .append(",\"timbre\":").append(HostAccess.number(note.timbre()))
+                    .append(",\"pressure\":").append(HostAccess.number(note.pressure()))
+                    .append(",\"transpose\":").append(HostAccess.number(note.transpose()))
+                    .append(",\"chance\":").append(note.isChanceEnabled()
+                            ? HostAccess.number(note.chance()) : "null")
+                    .append('}');
+        }
+    }
+
+    // -------------------------------------------------------- arranger clip
+
+    /** Appends the selected arranger clip's identity and timing fields (host thread). */
+    private StringBuilder arrangerClipState(StringBuilder json) {
+        boolean exists = arrangerClip.exists().get();
+        json.append(",\"exists\":").append(exists);
+        if (!exists) {
+            return json.append(",\"hint\":\"select an arranger clip in Bitwig; the API cannot select or create one by position\"");
+        }
+        json.append(",\"track_id\":").append(HostAccess.json(HostAccess.channelId(arrangerClip.getTrack())));
+        json.append(",\"track_name\":").append(HostAccess.json(arrangerClip.getTrack().name().get()));
+        json.append(",\"loop_enabled\":").append(arrangerClip.isLoopEnabled().get());
+        json.append(",\"loop_start_beats\":").append(HostAccess.number(arrangerClip.getLoopStart().get()));
+        json.append(",\"loop_length_beats\":").append(HostAccess.number(arrangerClip.getLoopLength().get()));
+        json.append(",\"play_start_beats\":").append(HostAccess.number(arrangerClip.getPlayStart().get()));
+        json.append(",\"play_stop_beats\":").append(HostAccess.number(arrangerClip.getPlayStop().get()));
+        json.append(",\"arranger_clip_token\":").append(HostAccess.json(arrangerClipToken()));
+        return json;
+    }
+
+    /** Identity of the selected arranger clip: its track and timing; null without a clip. */
+    private String arrangerClipToken() {
+        if (!arrangerClip.exists().get()) {
+            return null;
+        }
+        return HostAccess.digest("arranger-clip-v1|" + HostAccess.channelId(arrangerClip.getTrack())
+                + '|' + arrangerClip.getPlayStart().get() + '|' + arrangerClip.getPlayStop().get()
+                + '|' + arrangerClip.getLoopStart().get() + '|' + arrangerClip.getLoopLength().get()
+                + '|' + arrangerClip.isLoopEnabled().get());
+    }
+
+    private void requireArrangerClip(String expectedToken) {
+        String actual = arrangerClipToken();
+        if (actual == null) {
+            throw new IllegalStateException("no arranger clip is selected");
+        }
+        if (!actual.equals(expectedToken)) {
+            throw new IllegalStateException("stale arranger clip token: the selected arranger clip changed");
+        }
+    }
+
+    private String arrangerNotes(String[] parts) {
+        HostAccess.exact(parts, 1, "arranger-notes takes no arguments");
+        if (!Boolean.parseBoolean(host(() -> String.valueOf(arrangerClip.exists().get())))) {
+            throw new IllegalStateException("no arranger clip is selected");
+        }
+        settle(arrangerSteps);
+        return host(() -> {
+            StringBuilder json = arrangerClipState(new StringBuilder("{\"ok\":true"));
+            if (!arrangerClip.exists().get()) {
+                throw new IllegalStateException("arranger clip selection changed; retry the request");
+            }
+            appendNotes(json, arrangerSteps);
+            return json.append("],\"observation\":\"settled_proxy_read\"}").toString();
+        });
+    }
+
+    private String arrangerNotesWrite(String[] parts) {
+        HostAccess.exact(parts, 6,
+                "arranger-notes-write requires PROJECT_TOKEN CLIP_TOKEN MODE STEP_BEATS NOTES");
+        String token = parts[1];
+        String clipToken = parts[2];
+        String mode = HostAccess.lower(parts[3]);
+        if (!mode.equals("replace") && !mode.equals("add")) {
+            throw new IllegalArgumentException("mode must be replace or add");
+        }
+        double stepBeats = HostAccess.finiteDouble(parts[4], "step_beats");
+        if (stepBeats < 1.0 / 64.0 || stepBeats > 4.0) {
+            throw new IllegalArgumentException("step_beats must be between 1/64 and 4");
+        }
+        List<NoteSpec> notes = parseNotes(parts[5]);
+        return host(() -> {
+            guards.checkProjectToken(token);
+            rejectWhileRecording("note writing");
+            requireArrangerClip(clipToken);
+            writeNotes(arrangerClip, mode, stepBeats, notes);
+            return arrangerSubmitted("arranger_notes_write")
+                    .append(",\"mode\":").append(HostAccess.json(mode))
+                    .append(",\"step_beats\":").append(HostAccess.number(stepBeats))
+                    .append(",\"written\":").append(notes.size()).append('}').toString();
+        });
+    }
+
+    private String arrangerClipEdit(String[] parts) {
+        HostAccess.exactAtLeast(parts, 4, "arranger-clip-edit requires PROJECT_TOKEN CLIP_TOKEN OPERATION");
+        String token = parts[1];
+        String clipToken = parts[2];
+        String operation = HostAccess.lower(parts[3]);
+        double amount = 0.0;
+        int semitones = 0;
+        switch (operation) {
+            case "quantize" -> {
+                HostAccess.exact(parts, 5, "quantize requires AMOUNT");
+                amount = HostAccess.finiteDouble(parts[4], "amount");
+                if (amount < 0.0 || amount > 1.0) {
+                    throw new IllegalArgumentException("quantize amount must be between 0 and 1");
+                }
+            }
+            case "transpose" -> {
+                HostAccess.exact(parts, 5, "transpose requires SEMITONES");
+                semitones = HostAccess.parseInt(parts[4], "semitones");
+                if (semitones == 0 || Math.abs(semitones) > 48) {
+                    throw new IllegalArgumentException("semitones must be between -48 and 48 and not 0");
+                }
+            }
+            case "clear", "duplicate_content" -> HostAccess.exact(parts, 4, operation + " takes no value");
+            default -> throw new IllegalArgumentException(
+                    "operation must be quantize, transpose, clear or duplicate_content");
+        }
+        double quantizeAmount = amount;
+        int transposeBy = semitones;
+        return host(() -> {
+            guards.checkProjectToken(token);
+            rejectWhileRecording("arranger clip editing");
+            requireArrangerClip(clipToken);
+            switch (operation) {
+                case "quantize" -> arrangerClip.quantize(quantizeAmount);
+                case "transpose" -> arrangerClip.transpose(transposeBy);
+                case "clear" -> arrangerClip.clearSteps();
+                default -> arrangerClip.duplicateContent();
+            }
+            return arrangerSubmitted("arranger_" + operation).append('}').toString();
+        });
+    }
+
+    private StringBuilder arrangerSubmitted(String operation) {
+        return new StringBuilder("{\"ok\":true,\"status\":\"submitted\",\"verified\":false")
+                .append(",\"observation\":\"immediate_proxy_read_not_completion\"")
+                .append(",\"operation\":").append(HostAccess.json(operation))
+                .append(",\"track_name\":").append(HostAccess.json(arrangerClip.getTrack().name().get()));
+    }
+
+    private static void observeSteps(Clip clip, Map<Long, NoteStep> observed) {
+        clip.addNoteStepObserver(step -> {
+            long key = stepKey(step.channel(), step.x(), step.y());
+            if (step.state() == NoteStep.State.NoteOn) {
+                observed.put(key, step);
+            } else {
+                observed.remove(key);
+            }
+        });
+    }
+
+    /** Clears (replace mode) and writes notes at STEP_BEATS, then restores the read grid. */
+    private static void writeNotes(Clip clip, String mode, double stepBeats, List<NoteSpec> notes) {
+        if (mode.equals("replace")) {
+            clip.clearSteps();
+        }
+        clip.setStepSize(stepBeats);
+        for (NoteSpec note : notes) {
+            clip.setStep(note.channel(), note.step(), note.pitch(), note.velocity(), note.duration());
+        }
+        clip.setStepSize(READ_STEP_BEATS);
+    }
+
     /** Selects the slot, then waits until the launcher cursor clip follows it. */
     private void bindClip(int trackIndex, int slotIndex) {
         host(() -> {
@@ -513,10 +683,14 @@ final class LiveAccess implements LiveFeatures {
 
     /** Lets Bitwig publish note-step observations after a binding change. */
     private void settle() {
+        settle(steps);
+    }
+
+    private void settle(Map<Long, NoteStep> observed) {
         int previous = -1;
         for (int i = 0; i < 10; i++) {
             sleep(POLL_MILLIS);
-            int count = Integer.parseInt(host(() -> String.valueOf(steps.size())));
+            int count = Integer.parseInt(host(() -> String.valueOf(observed.size())));
             if (count == previous && i >= 2) {
                 return;
             }

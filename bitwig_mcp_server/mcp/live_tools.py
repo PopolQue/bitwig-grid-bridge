@@ -105,6 +105,20 @@ def get_tools() -> list[Tool]:
             "text": {"type": "string", "maxLength": 256},
             "index": {"type": "integer", "minimum": 0, "maximum": 63}, **_AUTH,
         }, ["operation"]),
+        _tool("grid_arranger_clip", "Read the arranger clip the user selected in Bitwig: track, play and loop range, and the arranger_clip_token that guards writes. The API cannot select or create arranger clips by position.", {}, []),
+        _tool("grid_arranger_read_notes", "Read every note of the selected arranger clip with exact start beats (relative to the clip), pitch, velocity, duration and expressions.", {}, []),
+        _tool("grid_arranger_write_notes", "Write notes into the selected arranger clip. mode=replace clears it first; mode=add keeps existing notes. Same note format and grid rules as grid_clip_write_notes.", {
+            "expected_project_token": _HASH, "arranger_clip_token": _HASH,
+            "mode": {"type": "string", "enum": ["replace", "add"]},
+            "notes": {"type": "array", "maxItems": MAX_NOTES, "items": _NOTE},
+            "step_beats": {"type": "number", "minimum": 1 / 64, "maximum": 4}, **_AUTH,
+        }, ["expected_project_token", "arranger_clip_token", "mode", "notes"]),
+        _tool("grid_arranger_clip_control", "Quantize (amount 0-1), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.", {
+            "expected_project_token": _HASH, "arranger_clip_token": _HASH,
+            "operation": {"type": "string", "enum": ["quantize", "transpose", "clear", "duplicate_content"]},
+            "amount": {"type": "number", "minimum": 0, "maximum": 1},
+            "semitones": {"type": "integer", "minimum": -48, "maximum": 48}, **_AUTH,
+        }, ["expected_project_token", "arranger_clip_token", "operation"]),
     ]
 
 
@@ -114,6 +128,7 @@ _READS = frozenset({
     "grid_clip_slots", "grid_clip_read_notes", "grid_automation_lanes",
     "grid_list_modulation_sources", "search_device_modulators", "grid_browser_state",
     "grid_browser_control",  # only commit mutates; checked below
+    "grid_arranger_clip", "grid_arranger_read_notes",
 })
 
 
@@ -264,6 +279,42 @@ def execute(controller: BitwigOSCController, name: str, arguments: dict[str, Any
             verb = "content-type" if operation == "content_type" else "select"
             return bridge.request(f"browser-control {verb} {_integer(arguments, 'index', 0, 63)}")
         return bridge.request(f"browser-control {operation}")
+    if name == "grid_arranger_clip":
+        return bridge.request("arranger-clip")
+    if name == "grid_arranger_read_notes":
+        return bridge.request("arranger-notes")
+    if name == "grid_arranger_write_notes":
+        mode = arguments.get("mode")
+        if mode not in {"replace", "add"}:
+            raise ValueError("mode must be replace or add")
+        requested = _number(arguments, "step_beats", 1 / 64, 4) if "step_beats" in arguments else None
+        step, encoded = encode_notes(arguments.get("notes"), requested)
+        if encoded == "-" and mode == "add":
+            raise ValueError("add mode requires at least one note")
+        result = bridge.request(
+            f"arranger-notes-write {_hash(arguments, 'expected_project_token')} "
+            f"{_hash(arguments, 'arranger_clip_token')} {mode} {step!r} {encoded}"
+        )
+        result["next_step"] = "Call grid_arranger_read_notes to verify the written notes."
+        return result
+    if name == "grid_arranger_clip_control":
+        operation = arguments.get("operation")
+        values = {"quantize": "amount", "transpose": "semitones", "clear": None, "duplicate_content": None}
+        if operation not in values:
+            raise ValueError("unsupported arranger clip operation")
+        for field in ("amount", "semitones"):
+            if (field in arguments) != (values[operation] == field):
+                raise ValueError(f"{field} is required for its operation and only applies to it")
+        command = (f"arranger-clip-edit {_hash(arguments, 'expected_project_token')} "
+                   f"{_hash(arguments, 'arranger_clip_token')} {operation}")
+        if operation == "quantize":
+            command += f" {_number(arguments, 'amount', 0, 1)}"
+        elif operation == "transpose":
+            semitones = _integer(arguments, "semitones", -48, 48)
+            if semitones == 0:
+                raise ValueError("semitones must not be 0")
+            command += f" {semitones}"
+        return bridge.request(command)
     raise ValueError(f"unhandled live tool: {name}")
 
 

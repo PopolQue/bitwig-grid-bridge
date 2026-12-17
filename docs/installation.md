@@ -28,7 +28,7 @@ compile-time API; it is not a promise that private Grid bindings work on another
 Bitwig release. The private native runtime checks the exact supported Bitwig
 version and fails closed when its signatures do not match.
 
-The source currently defines 69 MCP tools. That is a source registration
+The source currently defines 80 MCP tools. That is a source registration
 catalog, not live acceptance: the running server's `tools/list` response and the
 native `capabilities` response are authoritative for a particular session. The
 current surface and its explicit absences are listed in the
