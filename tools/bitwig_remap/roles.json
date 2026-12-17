@@ -377,6 +377,12 @@
      "owner": "com/bitwig/flt/packaging/core/tCw",
      "params": ""
     }
+   ],
+   "moduleUserTitle": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/gof",
+     "params": ""
+    }
    ]
   },
   "6.1.4": {
@@ -755,6 +761,12 @@
      "owner": "com/bitwig/flt/packaging/core/CuM",
      "params": ""
     }
+   ],
+   "moduleUserTitle": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/rSf",
+     "params": ""
+    }
    ]
   },
   "6.2 Beta 1": {
@@ -1131,6 +1143,12 @@
    "catalogName": [
     {
      "owner": "com/bitwig/flt/packaging/core/Hzj",
+     "params": ""
+    }
+   ],
+   "moduleUserTitle": [
+    {
+     "owner": "com/bitwig/flt/document/core/master/device/DZh",
      "params": ""
     }
    ]

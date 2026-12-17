@@ -74,6 +74,7 @@ final class GridGraphAccess {
                     "inputs", "psx",
                     "parameters", "nQH",
                     "moduleGraph", "VhA",
+                    "moduleUserTitle", "zdj",
                     "descriptor", "hMc",
                     "descriptorPackage", "zRF",
                     "descriptorName", "liL",
@@ -147,6 +148,7 @@ final class GridGraphAccess {
                     "inputs", "BBT",
                     "parameters", "tB1",
                     "moduleGraph", "sut",
+                    "moduleUserTitle", "Ai",
                     "descriptor", "QOl",
                     "descriptorPackage", "UNj",
                     "descriptorName", "hUR",
@@ -220,6 +222,7 @@ final class GridGraphAccess {
                     "inputs", "jI2",
                     "parameters", "qED",
                     "moduleGraph", "xql",
+                    "moduleUserTitle", "aWP",
                     "descriptor", "lLG",
                     "descriptorPackage", "yIz",
                     "descriptorName", "dvY",
@@ -1462,6 +1465,15 @@ final class GridGraphAccess {
     }
 
 
+    /** Whether the cursor device currently resolves to a document target. */
+    static boolean hasSelectedTarget(CursorDevice cursorDevice) {
+        try {
+            return readOnDocumentThread(() -> invokeNoArg(cursorDevice, "getDeepestTarget") != null);
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
     private static Object selectedTarget(CursorDevice cursorDevice)
             throws ReflectiveOperationException {
         requireSupportedRuntime();
@@ -1698,12 +1710,26 @@ final class GridGraphAccess {
                 .append(string(module.getClass().getName()));
         appendString(json, module, "instance_id", sym("id"));
         appendString(json, module, "native_id", sym("nativeId"));
+        // Optional: user-set module name ("" when unset).
+        String title = optionalString(module, sym("moduleUserTitle"));
+        if (title != null) {
+            json.append(",\"title\":").append(string(title));
+        }
+        String moduleName = null;
         try {
             Object descriptor = invokeNoArg(module, sym("descriptor"));
             appendString(json, descriptor, "package_id", sym("descriptorPackage"));
-            appendString(json, descriptor, "module_name", sym("descriptorName"));
+            moduleName = optionalString(descriptor, sym("descriptorName"));
+            if (moduleName != null) {
+                json.append(",\"module_name\":").append(string(moduleName));
+            }
         } catch (Throwable ignored) {
             // The fixed Grid input/output modules have no package descriptor.
+        }
+        // The name Bitwig shows: the user title, else the module type's name.
+        String displayTitle = title != null && !title.isEmpty() ? title : moduleName;
+        if (displayTitle != null) {
+            json.append(",\"display_title\":").append(string(displayTitle));
         }
         appendInt(json, module, "x", sym("x"));
         appendInt(json, module, "y", sym("y"));
@@ -1850,6 +1876,15 @@ final class GridGraphAccess {
             json.append(',').append(string(key)).append(':').append(string(value));
         } catch (Throwable ignored) {
             // Optional property.
+        }
+    }
+
+    private static String optionalString(Object target, String methodName) {
+        try {
+            Object value = invokeNoArg(target, methodName);
+            return value == null ? null : String.valueOf(value);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
