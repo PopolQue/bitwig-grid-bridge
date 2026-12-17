@@ -6,7 +6,7 @@ revision-guarded graph changes, expose transport/track/mix/device controls,
 and invoke reviewed native action IDs. The producer still chooses the
 arrangement and decides when a change is musical.
 
-The source currently registers 69 MCP tools; the running `tools/list` and
+The source currently registers 80 MCP tools; the running `tools/list` and
 native protocol-4 `capabilities` responses remain authoritative. This page
 does not add arranger, clip, or project-delivery APIs.
 

@@ -24,7 +24,7 @@ use the same newline-command/JSON-response endpoint without MCP. Private Grid
 bindings are version/signature checked per exact build (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1) and fail closed when
 unsupported. The native extension reports protocol 4.
 
-The MCP source currently registers 69 tools. This is a source catalog, not live
+The MCP source currently registers 80 tools. This is a source catalog, not live
 acceptance; inspect the running server's `tools/list` and native `capabilities`
 responses for the session in use.
 
