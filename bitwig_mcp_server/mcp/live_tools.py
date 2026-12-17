@@ -78,7 +78,7 @@ def get_tools() -> list[Tool]:
             "notes": {"type": "array", "maxItems": MAX_NOTES, "items": _NOTE},
             "step_beats": {"type": "number", "minimum": 1 / 64, "maximum": 4}, **_AUTH,
         }, ["expected_project_token", "track_index", "slot_index", "mode", "notes"]),
-        _tool("grid_clip_control", "Launch, stop, select (show in editor), clear all notes, duplicate content, or quantize (amount 0-1) one launcher clip.", {
+        _tool("grid_clip_control", "Launch, stop, select (show in editor), clear all notes, duplicate content, or quantize (amount 0-1, to Bitwig's current editor grid) one launcher clip.", {
             "expected_project_token": _HASH, "track_index": _TRACK, "slot_index": _SLOT,
             "operation": {"type": "string", "enum": ["launch", "stop", "select", "clear", "duplicate", "quantize"]},
             "amount": {"type": "number", "minimum": 0, "maximum": 1}, **_AUTH,
@@ -113,7 +113,7 @@ def get_tools() -> list[Tool]:
             "notes": {"type": "array", "maxItems": MAX_NOTES, "items": _NOTE},
             "step_beats": {"type": "number", "minimum": 1 / 64, "maximum": 4}, **_AUTH,
         }, ["expected_project_token", "arranger_clip_token", "mode", "notes"]),
-        _tool("grid_arranger_clip_control", "Quantize (amount 0-1), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.", {
+        _tool("grid_arranger_clip_control", "Quantize (amount 0-1, to Bitwig's current editor grid), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.", {
             "expected_project_token": _HASH, "arranger_clip_token": _HASH,
             "operation": {"type": "string", "enum": ["quantize", "transpose", "clear", "duplicate_content"]},
             "amount": {"type": "number", "minimum": 0, "maximum": 1},

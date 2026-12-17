@@ -1097,6 +1097,11 @@ public final class HostAccess {
                 nativeSelectionTarget.get());
     }
 
+    /** Releases background resources; called when the extension exits. */
+    void close() {
+        projectFeatures.close();
+    }
+
     /** JSON fragment (leading comma) describing the variant's live features. */
     String liveCapabilities() {
         return live.capabilities() + ProjectAccess.capabilities();

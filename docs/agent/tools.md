@@ -1556,7 +1556,7 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 ### grid_clip_control
 
-**Purpose.** Launch, stop, select (show in editor), clear all notes, duplicate content, or quantize (amount 0-1) one launcher clip.
+**Purpose.** Launch, stop, select (show in editor), clear all notes, duplicate content, or quantize (amount 0-1, to Bitwig's current editor grid) one launcher clip.
 
 **Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
 
@@ -1901,7 +1901,7 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 ### grid_arranger_clip_control
 
-**Purpose.** Quantize (amount 0-1), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.
+**Purpose.** Quantize (amount 0-1, to Bitwig's current editor grid), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.
 
 **Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
 

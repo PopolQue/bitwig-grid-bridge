@@ -726,6 +726,7 @@ public final class GridBridgeExtension extends ControllerExtension {
             try { serverSocket.close(); } catch (IOException ignored) { }
         }
         if (clients != null) clients.shutdownNow();
+        if (hostAccess != null) hostAccess.close();
         cursorDevice = null;
         remotePage = null;
         application = null;

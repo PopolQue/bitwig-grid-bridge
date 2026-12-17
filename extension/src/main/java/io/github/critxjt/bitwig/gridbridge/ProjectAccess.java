@@ -24,6 +24,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
@@ -55,7 +58,6 @@ final class ProjectAccess {
     /** Bitwig action ids for "Create Scene", newest naming first. */
     private static final String[] CREATE_SCENE_ACTIONS = {"create_scene", "Create Scene"};
 
-    private final ControllerHost host;
     private final TrackBank trackBank;
     private final SceneBank sceneBank;
     private final Application application;
@@ -68,6 +70,16 @@ final class ProjectAccess {
     /** Held audition keys and generation per track index; host thread only. */
     private final Map<Integer, List<Integer>> heldKeys = new HashMap<>();
     private final Map<Integer, Integer> auditionGeneration = new HashMap<>();
+    /**
+     * Times audition releases. Bitwig runs delayed host tasks up to ~1.5 s late,
+     * while zero-delay tasks run promptly, so the delay is measured here and only
+     * the release itself is handed to the host thread.
+     */
+    private final ScheduledExecutorService releaseTimer = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread thread = new Thread(r, "bitwig-grid-bridge-audition");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     ProjectAccess(
             ControllerHost host,
@@ -78,7 +90,6 @@ final class ProjectAccess {
             Transport transport,
             Function<Callable<String>, String> scheduler,
             HostAccess guards) {
-        this.host = host;
         this.trackBank = trackBank;
         this.cursorDevice = cursorDevice;
         this.application = application;
@@ -368,11 +379,18 @@ final class ProjectAccess {
             keys.add(note[0]);
         }
         heldKeys.put(index, keys);
-        host.scheduleTask(() -> {
-            if (auditionGeneration.getOrDefault(index, 0) == generation) {
-                release(index);
+        releaseTimer.schedule(() -> {
+            try {
+                scheduler.apply(() -> {
+                    if (auditionGeneration.getOrDefault(index, 0) == generation) {
+                        release(index);
+                    }
+                    return null;
+                });
+            } catch (RuntimeException ignored) {
+                // Bitwig is shutting down or busy; audition-stop still releases the notes.
             }
-        }, millis);
+        }, millis, TimeUnit.MILLISECONDS);
         return "{\"ok\":true,\"operation\":\"audition\",\"track_index\":" + index
                 + ",\"notes\":" + notes.size() + ",\"duration_ms\":" + millis
                 + ",\"observation\":\"notes_sent_release_scheduled\"}";
@@ -397,6 +415,11 @@ final class ProjectAccess {
             release(index);
         }
         return released;
+    }
+
+    /** Stops the audition timer; called when the extension exits. */
+    void close() {
+        releaseTimer.shutdownNow();
     }
 
     // ------------------------------------------------------ remote controls
