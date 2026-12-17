@@ -86,6 +86,7 @@ public final class HostAccess {
     private final DeviceBank siblingDevices;
     private final Function<Callable<String>, String> scheduler;
     private final LiveFeatures live;
+    private final ProjectAccess projectFeatures;
 
     /**
      * Creates public host access.  The proxies are created during extension
@@ -117,6 +118,8 @@ public final class HostAccess {
         this.siblingDevices = cursorDevice.createSiblingsDeviceBank(DEVICE_WINDOW_CAPACITY);
         markInterested();
         this.live = Variant.liveFeatures(host, cursorTrack, cursorDevice, trackBank, scheduler, this);
+        this.projectFeatures = new ProjectAccess(
+                host, trackBank, cursorDevice, application, transport, scheduler, this);
     }
 
     /**
@@ -141,7 +144,9 @@ public final class HostAccess {
         if (separator >= 0) {
             token = token.substring(0, separator);
         }
-        return handlesToken(token) || LiveFeatures.COMMANDS.contains(lower(token));
+        String lowered = lower(token);
+        return handlesToken(token) || LiveFeatures.COMMANDS.contains(lowered)
+                || ProjectAccess.COMMANDS.contains(lowered);
     }
 
     /**
@@ -157,6 +162,9 @@ public final class HostAccess {
             // Live commands schedule their own host tasks: some must wait for
             // Bitwig to publish state between tasks (clip binding, browser).
             return live.handle(command, parts);
+        }
+        if (ProjectAccess.COMMANDS.contains(command)) {
+            return projectFeatures.handle(command, parts);
         }
         if (!handlesToken(command)) {
             throw new IllegalArgumentException("unsupported host command: " + parts[0]);
@@ -1089,7 +1097,7 @@ public final class HostAccess {
 
     /** JSON fragment (leading comma) describing the variant's live features. */
     String liveCapabilities() {
-        return live.capabilities();
+        return live.capabilities() + ProjectAccess.capabilities();
     }
 
     /** Host-thread project guard for {@link LiveFeatures}. */
