@@ -12,7 +12,7 @@ def test_every_supported_build_has_a_complete_symbol_table():
     layouts = read_layouts(JAVA)
     assert set(layouts) == SUPPORTED
     reference = set(layouts["6.1.1"])
-    assert len(reference) == 74
+    assert len(reference) == 73
     for version, table in layouts.items():
         assert set(table) == reference, version
         assert all(value and value != "?" for value in table.values()), version

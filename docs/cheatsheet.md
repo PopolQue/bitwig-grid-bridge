@@ -1,6 +1,6 @@
 # Cheat sheet
 
-The current source catalog registers 69 MCP tools. Inspect the running
+The current source catalog registers 80 MCP tools. Inspect the running
 server's `tools/list` and native `capabilities` response; do not use a
 historical tool count or a copied extension file as live evidence.
 

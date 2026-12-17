@@ -75,7 +75,6 @@ final class GridGraphAccess {
                     "parameters", "nQH",
                     "moduleGraph", "VhA",
                     "moduleUserTitle", "zdj",
-                    "moduleDisplayTitle", "Xnj",
                     "descriptor", "hMc",
                     "descriptorPackage", "zRF",
                     "descriptorName", "liL",
@@ -150,7 +149,6 @@ final class GridGraphAccess {
                     "parameters", "tB1",
                     "moduleGraph", "sut",
                     "moduleUserTitle", "Ai",
-                    "moduleDisplayTitle", "mlQ",
                     "descriptor", "QOl",
                     "descriptorPackage", "UNj",
                     "descriptorName", "hUR",
@@ -225,7 +223,6 @@ final class GridGraphAccess {
                     "parameters", "qED",
                     "moduleGraph", "xql",
                     "moduleUserTitle", "aWP",
-                    "moduleDisplayTitle", "QMk",
                     "descriptor", "lLG",
                     "descriptorPackage", "yIz",
                     "descriptorName", "dvY",
@@ -1713,15 +1710,26 @@ final class GridGraphAccess {
                 .append(string(module.getClass().getName()));
         appendString(json, module, "instance_id", sym("id"));
         appendString(json, module, "native_id", sym("nativeId"));
-        // Optional: user-set module name ("" when unset) and the title Bitwig shows.
-        appendString(json, module, "title", sym("moduleUserTitle"));
-        appendString(json, module, "display_title", sym("moduleDisplayTitle"));
+        // Optional: user-set module name ("" when unset).
+        String title = optionalString(module, sym("moduleUserTitle"));
+        if (title != null) {
+            json.append(",\"title\":").append(string(title));
+        }
+        String moduleName = null;
         try {
             Object descriptor = invokeNoArg(module, sym("descriptor"));
             appendString(json, descriptor, "package_id", sym("descriptorPackage"));
-            appendString(json, descriptor, "module_name", sym("descriptorName"));
+            moduleName = optionalString(descriptor, sym("descriptorName"));
+            if (moduleName != null) {
+                json.append(",\"module_name\":").append(string(moduleName));
+            }
         } catch (Throwable ignored) {
             // The fixed Grid input/output modules have no package descriptor.
+        }
+        // The name Bitwig shows: the user title, else the module type's name.
+        String displayTitle = title != null && !title.isEmpty() ? title : moduleName;
+        if (displayTitle != null) {
+            json.append(",\"display_title\":").append(string(displayTitle));
         }
         appendInt(json, module, "x", sym("x"));
         appendInt(json, module, "y", sym("y"));
@@ -1868,6 +1876,15 @@ final class GridGraphAccess {
             json.append(',').append(string(key)).append(':').append(string(value));
         } catch (Throwable ignored) {
             // Optional property.
+        }
+    }
+
+    private static String optionalString(Object target, String methodName) {
+        try {
+            Object value = invokeNoArg(target, methodName);
+            return value == null ? null : String.valueOf(value);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

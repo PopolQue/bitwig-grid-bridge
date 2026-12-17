@@ -6,7 +6,8 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
   <a href="#core-and-grid-tools-30"><strong>Core and Grid</strong> <span>30 tools</span></a>
   <a href="#native-host-tools-14"><strong>Native host</strong> <span>14 tools</span></a>
-  <a href="#live-tools-12"><strong>Live clips, modulators and browser (Bitwig 6.2)</strong> <span>12 tools</span></a>
+  <a href="#live-tools-16"><strong>Live clips, modulators and browser (Bitwig 6.2)</strong> <span>16 tools</span></a>
+  <a href="#project-tools-7"><strong>Project structure, audition and remote controls</strong> <span>7 tools</span></a>
   <a href="#guarded-patch-session-tools-6"><strong>Guarded patch session</strong> <span>6 tools</span></a>
   <a href="#offline-composition-tools-5"><strong>Offline composition</strong> <span>5 tools</span></a>
   <a href="#offline-audio-tools-2"><strong>Offline audio</strong> <span>2 tools</span></a>
@@ -1402,7 +1403,7 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 **Recovery.** After an action may have run, read the affected state and list actions again; do not retry an ambiguous action because actions can open dialogs or change global state.
 
-## Live clips, modulators and browser (Bitwig 6.2) tools (12)
+## Live clips, modulators and browser (Bitwig 6.2) tools (16)
 
 ### grid_clip_slots
 
@@ -1793,6 +1794,401 @@ Find a tool below for its arguments, example request, response, and recovery pat
 **Representative response shape (illustrative, not observed evidence).** For search/content_type/select, the refreshed browser state; for commit/cancel, a submitted object. Verify insertions with `grid_list_devices`.
 
 **Recovery.** Always check `grid_browser_state` before `commit`; use `cancel` to abandon without inserting, then verify the device chain with `grid_list_devices`.
+
+### grid_arranger_clip
+
+**Purpose.** Read the arranger clip the user selected in Bitwig: track, play and loop range, and the arranger_clip_token that guards writes. The API cannot select or create arranger clips by position.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_arranger_clip",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `exists`; when true, `track_id`, `track_name`, loop and play range in beats, and the `arranger_clip_token` that guards writes.
+
+**Recovery.** If `exists` is false, ask the user to select an arranger clip in Bitwig; the API cannot select one by position.
+
+### grid_arranger_read_notes
+
+**Purpose.** Read every note of the selected arranger clip with exact start beats (relative to the clip), pitch, velocity, duration and expressions.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_arranger_read_notes",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The arranger clip state plus `count` and `notes` in the same format as `grid_clip_read_notes`; start beats are relative to the clip.
+
+**Recovery.** If no clip is selected or the selection changes during the read, call `grid_arranger_clip` and retry; never infer notes from a failed read.
+
+### grid_arranger_write_notes
+
+**Purpose.** Write notes into the selected arranger clip. mode=replace clears it first; mode=add keeps existing notes. Same note format and grid rules as grid_clip_write_notes.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_project_token`, `arranger_clip_token`, `mode`, `notes`
+**Optional arguments.** `step_beats`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `arranger_clip_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `mode` — required; string; enum: `"replace"`, `"add"`
+- `notes` — required; array; max items: `4096`
+  - Items: object
+    - Object members (additional properties rejected; required: `duration_beats`, `pitch`, `start_beats`, `velocity`):
+      - `start_beats` — required; number; minimum: `0`; maximum: `512`
+      - `pitch` — required; integer; minimum: `0`; maximum: `127`
+      - `velocity` — required; integer; minimum: `1`; maximum: `127`
+      - `duration_beats` — required; number; maximum: `512`; greater than: `0`
+      - `channel` — optional; integer; minimum: `0`; maximum: `15`
+- `step_beats` — optional; number; minimum: `0.015625`; maximum: `4`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_arranger_write_notes",
+  "arguments": {
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "arranger_clip_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "mode": "add",
+    "notes": [
+      {
+        "start_beats": 0,
+        "pitch": 60,
+        "velocity": 100,
+        "duration_beats": 1
+      }
+    ],
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted write object with `mode`, the chosen `step_beats` grid and `written` count; verify with `grid_arranger_read_notes`.
+
+**Recovery.** On a stale project or arranger clip token, call `grid_song_state` and `grid_arranger_clip` for fresh tokens; verify with `grid_arranger_read_notes`.
+
+### grid_arranger_clip_control
+
+**Purpose.** Quantize (amount 0-1), transpose (semitones), clear all notes, or duplicate the content of the selected arranger clip.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `expected_project_token`, `arranger_clip_token`, `operation`
+**Optional arguments.** `amount`, `semitones`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `arranger_clip_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `operation` — required; string; enum: `"quantize"`, `"transpose"`, `"clear"`, `"duplicate_content"`
+- `amount` — optional; number; minimum: `0`; maximum: `1`
+- `semitones` — optional; integer; minimum: `-48`; maximum: `48`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_arranger_clip_control",
+  "arguments": {
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "arranger_clip_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "operation": "transpose",
+    "semitones": 12,
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted arranger clip operation object with `operation` and `track_name`.
+
+**Recovery.** On a stale token, re-read `grid_song_state` and `grid_arranger_clip`; verify the edit with `grid_arranger_read_notes`.
+
+## Project structure, audition and remote controls tools (7)
+
+### grid_track_structure
+
+**Purpose.** Create (instrument, audio or effect; position -1 appends), delete, duplicate, rename or color a main-bank track, or enable/disable one of its sends. Guarded by the current project token; delete requires confirm.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `operation`, `expected_project_token`
+**Optional arguments.** `kind`, `position`, `track_index`, `name`, `color`, `send_index`, `enabled`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `operation` — required; string; enum: `"create"`, `"delete"`, `"duplicate"`, `"rename"`, `"color"`, `"send_enable"`
+- `expected_project_token` — required; string; pattern: `^[0-9a-f]{64}$`
+- `kind` — optional; string; enum: `"instrument"`, `"audio"`, `"effect"`
+- `position` — optional; integer; minimum: `-1`; maximum: `63`
+- `track_index` — optional; integer; minimum: `0`; maximum: `63`
+- `name` — optional; string; min length: `1`; max length: `256`
+- `color` — optional; string; pattern: `^#?[0-9a-fA-F]{6}$`
+- `send_index` — optional; integer; minimum: `0`; maximum: `7`
+- `enabled` — optional; boolean
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_track_structure",
+  "arguments": {
+    "operation": "create",
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "kind": "instrument",
+    "position": -1,
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted track operation object; read `grid_list_tracks` to observe the result.
+
+**Recovery.** On a stale project token call `grid_song_state` for a fresh one; verify the change with `grid_list_tracks`, and undo with `grid_project_undo` if it went wrong.
+
+### grid_scenes
+
+**Purpose.** List the first 16 scenes with name and clip count.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_scenes",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `scene_count`, `window` and `scenes`, each with `scene_index`, `name` and `clip_count`.
+
+**Recovery.** Only the first 16 scenes are listed; if a scene is missing, check `scene_count`.
+
+### grid_scene_control
+
+**Purpose.** Launch, rename, duplicate or delete a scene, or create a new one. Edits are guarded by the current project token; delete requires confirm.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `operation`
+**Optional arguments.** `scene_index`, `name`, `expected_project_token`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `operation` — required; string; enum: `"launch"`, `"rename"`, `"duplicate"`, `"delete"`, `"create"`
+- `scene_index` — optional; integer; minimum: `0`; maximum: `15`
+- `name` — optional; string; min length: `1`; max length: `256`
+- `expected_project_token` — optional; string; pattern: `^[0-9a-f]{64}$`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_scene_control",
+  "arguments": {
+    "operation": "rename",
+    "expected_project_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "scene_index": 0,
+    "name": "Intro",
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted scene operation object; read `grid_scenes` to observe the result.
+
+**Recovery.** On a stale project token call `grid_song_state`; verify with `grid_scenes`. If `create` reports no action, check `grid_list_actions` for a scene action.
+
+### grid_audition
+
+**Purpose.** Play up to 16 notes into a track's instrument for duration_ms (max 8000) so a patch can be heard without a clip, or stop=true to release held notes. Does not change the project and does not record.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** `track_index`, `notes`, `duration_ms`, `stop`
+
+**Registered argument contract.**
+- `track_index` — optional; integer; minimum: `0`; maximum: `63`
+- `notes` — optional; array; min items: `1`; max items: `16`
+  - Items: object
+    - Object members (additional properties rejected; required: `pitch`):
+      - `pitch` — required; integer; minimum: `0`; maximum: `127`
+      - `velocity` — optional; integer; minimum: `1`; maximum: `127`
+- `duration_ms` — optional; integer; minimum: `10`; maximum: `8000`
+- `stop` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_audition",
+  "arguments": {
+    "track_index": 0,
+    "notes": [
+      {
+        "pitch": 60
+      },
+      {
+        "pitch": 64
+      },
+      {
+        "pitch": 67
+      }
+    ],
+    "duration_ms": 1500
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `notes` sent and `duration_ms` before release, or `released` for `stop`.
+
+**Recovery.** If notes keep sounding, call again with `stop: true`; an audition needs an instrument on the track to be audible.
+
+### grid_remote_controls
+
+**Purpose.** Read the selected device's remote-control pages and the 8 controls of the selected page: mapped state, name, normalized value and display value.
+
+**Authority / capability.** Read-only; no confirmation or mutation authority is registered.
+
+**Required arguments.** None.
+**Optional arguments.** None.
+
+**Registered argument contract.**
+- This registration declares no named arguments; the request is an empty object.
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_remote_controls",
+  "arguments": {}
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** An object with `device_exists`, `page_count`, `selected_page_index`, `page_name`, `pages` and 8 `controls` with `slot`, `mapped`, `name`, `value` and `display_value`.
+
+**Recovery.** If `device_exists` is false, select a device with `grid_navigate_device` and read again.
+
+### grid_remote_control_edit
+
+**Purpose.** Select, create or delete (the selected) remote-control page, rename a control, or set a mapped control's normalized value. Guarded by the current selection token except select_page; delete_page requires confirm. Mapping a parameter to a control is not available through the API.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `operation`
+**Optional arguments.** `expected_selection_token`, `page_index`, `slot`, `name`, `value`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `operation` — required; string; enum: `"select_page"`, `"create_page"`, `"delete_page"`, `"rename"`, `"set"`
+- `expected_selection_token` — optional; string; pattern: `^[0-9a-f]{64}$`
+- `page_index` — optional; integer; minimum: `0`; maximum: `127`
+- `slot` — optional; integer; minimum: `0`; maximum: `7`
+- `name` — optional; string; min length: `1`; max length: `256`
+- `value` — optional; number; minimum: `0`; maximum: `1`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_remote_control_edit",
+  "arguments": {
+    "operation": "rename",
+    "expected_selection_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "slot": 0,
+    "name": "Cutoff",
+    "confirm": true
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** The submitted remote-control operation object; read `grid_remote_controls` to observe the result.
+
+**Recovery.** On a stale selection token call `get_selected_device_state` for a fresh one; verify with `grid_remote_controls`. Controls can only be set when `mapped` is true.
+
+### grid_cue_markers
+
+**Purpose.** List arranger cue markers, add one at the play position, rename, move, jump to, or delete one. Edits are guarded by the current project token; delete requires confirm.
+
+**Authority / capability.** Guarded write path: pass `confirm: true` or explicitly authorized `cooperative: true`; use fresh observed identity/revision values.
+
+**Required arguments.** `operation`
+**Optional arguments.** `expected_project_token`, `marker_index`, `name`, `position_beats`, `confirm`, `cooperative`
+
+**Registered argument contract.**
+- `operation` — required; string; enum: `"list"`, `"add"`, `"rename"`, `"move"`, `"jump"`, `"delete"`
+- `expected_project_token` — optional; string; pattern: `^[0-9a-f]{64}$`
+- `marker_index` — optional; integer; minimum: `0`; maximum: `63`
+- `name` — optional; string; min length: `1`; max length: `256`
+- `position_beats` — optional; number; minimum: `0`; maximum: `24576`
+- `confirm` — optional; boolean
+- `cooperative` — optional; boolean
+- Top-level additional properties: rejected by registration.
+
+**Example request.** Illustrative only. Replace identity, revision, path, and session values with your current observations; see [Calling and safety](#calling-and-safety).
+
+```json
+{
+  "name": "grid_cue_markers",
+  "arguments": {
+    "operation": "list"
+  }
+}
+```
+
+**Representative response shape (illustrative, not observed evidence).** For `list`, an object with `marker_count`, `play_position_beats` and `markers` (`marker_index`, `name`, `position_beats`); otherwise a submitted operation object.
+
+**Recovery.** On a stale project token call `grid_song_state`; verify with operation `list`. Marker indexes shift after add or delete, so list again before the next edit.
 
 ## Guarded patch session tools (6)
 
@@ -2309,4 +2705,4 @@ Find a tool below for its arguments, example request, response, and recovery pat
 
 ## Explicitly unavailable capabilities
 
-The registered surface does not implement arranger clip/note editing, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.
+The registered surface does not implement creating, selecting or moving arranger clips (notes of the arranger clip the user selected are editable with the `grid_arranger_*` tools), mapping parameters to remote controls, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.
