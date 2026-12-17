@@ -16,7 +16,7 @@ Python adapter: native tools, guarded sessions, offline MIDI/audio tools
 Bitwig Grid Bridge extension
         │ serialized host/document-thread calls
         ▼
-Bitwig Controller API 25 (public host API)
+Bitwig Controller API 26 (6.2 build, beta flag) or 25 (6.1 build)
 ```
 
 The Java extension is authoritative for live Bitwig state. Direct scripts may
@@ -24,7 +24,7 @@ use the same newline-command/JSON-response endpoint without MCP. Private Grid
 bindings are version/signature checked per exact build (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1) and fail closed when
 unsupported. The native extension reports protocol 4.
 
-The MCP source currently registers 57 tools. This is a source catalog, not live
+The MCP source currently registers 69 tools. This is a source catalog, not live
 acceptance; inspect the running server's `tools/list` and native `capabilities`
 responses for the session in use.
 

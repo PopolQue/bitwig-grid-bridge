@@ -7,9 +7,13 @@ usable without MCP; start MCP only after the direct read-only check succeeds.
 
 ## Requirements
 
-- Bitwig Studio **6.1.1**, **6.1.4** or **6.2 Beta 1** for the version-gated native
-  Grid graph runtime (one private-symbol table per exact build; see
-  `tools/bitwig_remap/README.md` to add another).
+- Bitwig Studio **6.2 Beta 1**, **6.1.4** or **6.1.1**. There are two builds:
+  `BitwigGridBridge.bwextension` for 6.2 (Controller API 26, flagged as beta API;
+  all features) and `BitwigGridBridge-6.1.bwextension` for 6.1.x (API 25; no
+  launcher-clip, modulator, browser, automation-lane or key/scale tools). They
+  have different extension ids and can share the Extensions folder; enable only
+  one. The private Grid graph runtime is additionally gated to these exact
+  builds; see `tools/bitwig_remap/README.md` to add another.
 - A local account that can write to the Bitwig Extensions directory.
 - Python 3.10 or newer for the read-only example client.
 - `uv` for the optional Python MCP environment only.
@@ -19,12 +23,12 @@ usable without MCP; start MCP only after the direct read-only check succeeds.
 
 For a release-bundle first connection, you do not need Java, Maven, `uv`, an
 MCP client, external hardware, or a MIDI port. The bridge uses loopback
-(`127.0.0.1:8765`) and does not claim MIDI ports. Controller API 25 is the public
+(`127.0.0.1:8765`) and does not claim MIDI ports. Controller API 26 (or 25 for the 6.1 build) is the public
 compile-time API; it is not a promise that private Grid bindings work on another
 Bitwig release. The private native runtime checks the exact supported Bitwig
 version and fails closed when its signatures do not match.
 
-The source currently defines 57 MCP tools. That is a source registration
+The source currently defines 69 MCP tools. That is a source registration
 catalog, not live acceptance: the running server's `tools/list` response and the
 native `capabilities` response are authoritative for a particular session. The
 current surface and its explicit absences are listed in the
@@ -33,7 +37,7 @@ current surface and its explicit absences are listed in the
 ## Install a release bundle
 
 Download the matching full `bitwig-grid-bridge-VERSION.zip` from
-[GitHub Releases](https://github.com/critx-jt/bitwig-grid-bridge/releases),
+[GitHub Releases](https://github.com/PopolQue/bitwig-grid-bridge/releases),
 or [build from source](#build-from-source). Replace `VERSION` with the release
 number you downloaded. A full bundle contains the extension, example client,
 Python package, documentation, and source metadata.
@@ -98,7 +102,7 @@ client still needs only Python after the extension is installed.
 With Java 21 or newer and Maven available:
 
 ```bash
-git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+git clone https://github.com/PopolQue/bitwig-grid-bridge.git
 cd bitwig-grid-bridge
 mvn -B -f extension/pom.xml package
 ```
@@ -121,7 +125,7 @@ The direct Linux equivalent, when you do not use `make`, is:
 
 ```bash
 mkdir -p "$HOME/Bitwig Studio/Extensions"
-cp extension/target/BitwigGridBridge.jar \
+cp extension/target/bitwig-6.2/BitwigGridBridge.jar \
   "$HOME/Bitwig Studio/Extensions/BitwigGridBridge.bwextension"
 ```
 
@@ -135,15 +139,20 @@ From a PowerShell checkout root, build with Maven and copy the resulting JAR as
 the `.bwextension` file:
 
 ```powershell
-git clone https://github.com/critx-jt/bitwig-grid-bridge.git
+git clone https://github.com/PopolQue/bitwig-grid-bridge.git
 Set-Location bitwig-grid-bridge
 mvn -B -f extension/pom.xml package
 $extensions = Join-Path $HOME 'Documents\Bitwig Studio\Extensions'
 New-Item -ItemType Directory -Force $extensions | Out-Null
-Copy-Item .\extension\target\BitwigGridBridge.jar (Join-Path $extensions 'BitwigGridBridge.bwextension')
+Copy-Item .\extension\target\bitwig-6.2\BitwigGridBridge.jar (Join-Path $extensions 'BitwigGridBridge.bwextension')
 ```
 
 </details>
+
+For Bitwig 6.1.x, build the 6.1 variant with `mvn -B -f extension/pom.xml
+package -P bitwig-6.1` (or `make build-extension-6.1`) and copy
+`extension/target/bitwig-6.1/BitwigGridBridge-6.1.jar` into the same Extensions
+folder as `BitwigGridBridge-6.1.bwextension`.
 
 ### macOS build prerequisites
 

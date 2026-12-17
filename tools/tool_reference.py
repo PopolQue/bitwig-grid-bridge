@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC_PATH = ROOT / "docs" / "agent" / "tools.md"
-EXPECTED_TOOL_COUNT = 57
+EXPECTED_TOOL_COUNT = 69
 TOKEN = "0" * 64
 UUID = "00000000-0000-4000-8000-000000000000"
 
@@ -28,13 +28,14 @@ UUID = "00000000-0000-4000-8000-000000000000"
 # from the same registrations used by the server rather than a second tool
 # inventory maintained in this document.
 from bitwig_mcp_server import grid_audio, grid_composition, grid_patch  # noqa: E402
-from bitwig_mcp_server.mcp import host_tools  # noqa: E402
+from bitwig_mcp_server.mcp import host_tools, live_tools  # noqa: E402
 from bitwig_mcp_server.mcp.tools import get_bitwig_tools  # noqa: E402
 
 
 FAMILY_ORDER: tuple[tuple[str, str], ...] = (
     ("Core and Grid", "core"),
     ("Native host", "host"),
+    ("Live clips, modulators and browser (Bitwig 6.2)", "live"),
     ("Guarded patch session", "patch"),
     ("Offline composition", "composition"),
     ("Offline audio", "audio"),
@@ -42,6 +43,7 @@ FAMILY_ORDER: tuple[tuple[str, str], ...] = (
 FAMILY_ANCHOR_PREFIX: dict[str, str] = {
     "core": "core-and-grid-tools",
     "host": "native-host-tools",
+    "live": "live-tools",
     "patch": "guarded-patch-session-tools",
     "composition": "offline-composition-tools",
     "audio": "offline-audio-tools",
@@ -57,6 +59,18 @@ PURPOSE_OVERRIDES: dict[str, str] = {
 # These are editorial explanations of implementation behavior, not replacements
 # for schema facts.  Every generated section has one explicit recovery action.
 RECOVERY: dict[str, str] = {
+    "grid_clip_slots": "Call `grid_song_state` or `grid_list_tracks` to confirm the track index still exists, then read the slots again.",
+    "grid_clip_read_notes": "If the clip cursor does not bind or the selection changes, re-read `grid_clip_slots` and retry; never infer notes from a failed read.",
+    "grid_clip_create": "On a stale project token or occupied slot, call `grid_song_state` and `grid_clip_slots`, then choose an empty slot with a fresh token.",
+    "grid_clip_write_notes": "After any error or uncertain result, call `grid_clip_read_notes` before retrying; `replace` mode clears the clip first, so prefer `add` when unsure.",
+    "grid_clip_control": "Read `grid_clip_slots` (and `grid_clip_read_notes` after clear/duplicate/quantize) to verify; stops honour launch quantization, so `playing` may stay true briefly.",
+    "grid_automation_lanes": "Select the intended track with `grid_select_track`, then read again; automation points are not available through the public API.",
+    "grid_list_modulation_sources": "If `device_exists` is false, select a device with `grid_navigate_device` and read again.",
+    "search_device_modulators": "If no modulator matches, search with a shorter name; only installed Bitwig device modulators are listed.",
+    "grid_insert_device_modulator": "On a stale selection token, call `grid_list_devices` for a fresh token; verify with `grid_list_modulation_sources`.",
+    "grid_browser_open": "If a browser is already open, cancel it with `grid_browser_control`; on a stale selection token call `grid_list_devices`.",
+    "grid_browser_state": "If `open` is false, call `grid_browser_open` first.",
+    "grid_browser_control": "Always check `grid_browser_state` before `commit`; use `cancel` to abandon without inserting, then verify the device chain with `grid_list_devices`.",
     "get_selected_device_state": "If `available` or `graph_available` is false, call `get_grid_capabilities` and keep graph work unavailable until the bridge reports it; do not treat fallback device properties as a live Grid graph.",
     "get_grid_capabilities": "If the bridge is unavailable, do not attempt graph writes; restore the local bridge/runtime first and call this read again.",
     "get_grid_graph": "If the read is unavailable or returns an error, stop mutations, call `get_grid_capabilities`, then re-read the graph before reviewing a write.",
@@ -117,6 +131,18 @@ RECOVERY: dict[str, str] = {
 }
 
 RESPONSE: dict[str, str] = {
+    "grid_clip_slots": "An object with `track_index`, `track_name` and `slots`: one entry per launcher slot with `has_content`, `name`, `playing`, `playback_queued`, `recording` and `selected`.",
+    "grid_clip_read_notes": "An object with loop/play range in beats, `count`, and `notes` with `start_beats`, `pitch`, `channel`, `velocity` (0-1), `duration_beats` and expression values; `observation` is a settled proxy read.",
+    "grid_clip_create": "The bridge's submitted clip-creation object with `status: \"submitted\"`; confirm with `grid_clip_slots`.",
+    "grid_clip_write_notes": "The submitted write object with `mode`, the chosen `step_beats` grid and `written` count; verify with `grid_clip_read_notes`.",
+    "grid_clip_control": "The submitted clip-operation object; launch/stop state is observable in `grid_clip_slots`.",
+    "grid_automation_lanes": "An object with the selected `track_name`, `track_id`, `lanes` (name, parameter, normalized value, display) and `points_available: false`.",
+    "grid_list_modulation_sources": "An object with `device_name` and `sources`, each with `name`, `mapped`, `mapping_mode` and live `output`.",
+    "search_device_modulators": "An object with `modulators`, each carrying a name and package UUID usable by `grid_insert_device_modulator`.",
+    "grid_insert_device_modulator": "The submitted modulator-insertion object with `modulator_id` and `device_name`; confirm with `grid_list_modulation_sources`.",
+    "grid_browser_open": "The submitted browser-open object with the requested `target`; follow with `grid_browser_state`.",
+    "grid_browser_state": "An object with `open`, `title`, `content_types`, `content_type_index`, `search_text`, `result_count` and up to 32 `results` with `index`, `name` and `selected`.",
+    "grid_browser_control": "For search/content_type/select, the refreshed browser state; for commit/cancel, a submitted object. Verify insertions with `grid_list_devices`.",
     "get_selected_device_state": "An object containing `available`, `graph_available`, `bridge`, `properties`, `parameters`, and `selection`; when graph data is available it may also contain `graph`, and unavailable fallback includes `error`.",
     "get_grid_capabilities": "An object with `available`, `bridge`, and (when available) `capabilities` and `inspection`; an unavailable response can include `graph_available` and `error`.",
     "get_grid_graph": "An object with `available`, `bridge`, and graph fields from the bridge, including the graph identity/revision, modules, ports, and connections; unavailable responses include capability flags and may include `error`.",
@@ -178,6 +204,15 @@ RESPONSE: dict[str, str] = {
 
 
 EXAMPLE_OVERRIDES: dict[str, dict[str, Any]] = {
+    "grid_clip_create": {"expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "length_beats": 4, "confirm": True},
+    "grid_clip_write_notes": {
+        "expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "mode": "replace",
+        "notes": [{"start_beats": 0, "pitch": 60, "velocity": 100, "duration_beats": 0.5}], "confirm": True,
+    },
+    "grid_clip_control": {"expected_project_token": TOKEN, "track_index": 0, "slot_index": 0, "operation": "launch", "confirm": True},
+    "grid_insert_device_modulator": {"modulator_id": UUID, "expected_selection_token": TOKEN, "confirm": True},
+    "grid_browser_open": {"expected_selection_token": TOKEN, "target": "after", "confirm": True},
+    "grid_browser_control": {"operation": "search", "text": "Delay"},
     "grid_soundscape_plan": {"brief": "A restrained, slowly moving one-voice texture.", "density": 0.35, "motion": 0.4},
     "grid_insert_modulator": {"package_id": UUID, "x": 0, "y": 0, "confirm": True},
     "grid_connect_modulator": {
@@ -288,13 +323,14 @@ EXAMPLE_OVERRIDES: dict[str, dict[str, Any]] = {
 def _family_sets() -> dict[str, frozenset[str]]:
     feature_sets = {
         "host": host_tools.TOOL_NAMES,
+        "live": live_tools.TOOL_NAMES,
         "patch": grid_patch.TOOL_NAMES,
         "composition": grid_composition.TOOL_NAMES,
         "audio": grid_audio.TOOL_NAMES,
     }
     claimed: set[str] = set()
     result: dict[str, frozenset[str]] = {}
-    for key in ("host", "patch", "composition", "audio"):
+    for key in ("host", "live", "patch", "composition", "audio"):
         values = frozenset(feature_sets[key])
         if claimed.intersection(values):
             raise RuntimeError(f"tool appears in multiple feature families: {sorted(claimed.intersection(values))}")
@@ -750,7 +786,7 @@ def render_document() -> str:
         [
             "## Explicitly unavailable capabilities",
             "",
-            "The registered surface does not implement native arranger note/clip/automation editing, MIDI import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.",
+            "The registered surface does not implement arranger clip/note editing, automation point reading or writing, MIDI file import or voice realization, live capture, audio rendering/export, or project save/new/load/delivery. Do not replace an unavailable capability with UI automation, a guessed private call, a fake success response, or an offline artifact claim.",
             "",
         ]
     )
