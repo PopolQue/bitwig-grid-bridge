@@ -13,7 +13,8 @@ interface LiveFeatures {
     Set<String> COMMANDS = Set.of(
             "clip-slots", "clip-create", "clip-notes", "clip-notes-write", "clip-edit",
             "automation-lanes", "modulation-sources", "modulator-catalog",
-            "modulator-insert", "browser-open", "browser-state", "browser-control");
+            "modulator-insert", "browser-open", "browser-state", "browser-control",
+            "arranger-clip", "arranger-notes", "arranger-notes-write", "arranger-clip-edit");
 
     /** Handles one of {@link #COMMANDS}; schedules its own host tasks. */
     String handle(String command, String[] parts);
