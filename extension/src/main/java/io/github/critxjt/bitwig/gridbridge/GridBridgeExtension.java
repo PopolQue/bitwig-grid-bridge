@@ -6,6 +6,7 @@ import com.bitwig.extension.controller.api.CursorDevice;
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorDeviceFollowMode;
 import com.bitwig.extension.controller.api.CursorTrack;
+import com.bitwig.extension.controller.api.DeviceBank;
 import com.bitwig.extension.controller.api.TrackBank;
 import com.bitwig.extension.controller.api.Parameter;
 import com.bitwig.extension.controller.api.Action;
@@ -39,6 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class GridBridgeExtension extends ControllerExtension {
     private static final int PORT = 8765;
     private static final int CONTROL_COUNT = 8;
+    private static final int UNDO_RESTORE_DEVICES = 64;
 
     private final ControllerHost host;
     private CursorDevice cursorDevice;
@@ -48,6 +50,8 @@ public final class GridBridgeExtension extends ControllerExtension {
     private Project project;
     private CursorTrack cursorTrack;
     private TrackBank trackBank;
+    /** Top-level devices of the cursor track, used to restore selection after undo. */
+    private DeviceBank trackDevices;
     private HostAccess hostAccess;
     private ServerSocket serverSocket;
     private ExecutorService clients;
@@ -67,6 +71,12 @@ public final class GridBridgeExtension extends ControllerExtension {
         for (int i = 0; i < trackBank.getCapacityOfBank(); i++) {
             trackBank.getItemAt(i).exists().markInterested();
             trackBank.getItemAt(i).name().markInterested();
+            trackBank.getItemAt(i).channelId().markInterested();
+        }
+        cursorTrack.channelId().markInterested();
+        trackDevices = cursorTrack.createDeviceBank(UNDO_RESTORE_DEVICES);
+        for (int i = 0; i < UNDO_RESTORE_DEVICES; i++) {
+            trackDevices.getDevice(i).exists().markInterested();
         }
         cursorDevice = cursorTrack.createCursorDevice(
                 "BitwigGridBridgeDevice", "Bitwig Grid Bridge device", 0,
@@ -86,6 +96,8 @@ public final class GridBridgeExtension extends ControllerExtension {
         cursorDevice.name().markInterested();
         cursorDevice.deviceType().markInterested();
         cursorDevice.exists().markInterested();
+        cursorDevice.position().markInterested();
+        cursorDevice.isNested().markInterested();
         cursorDevice.isPlugin().markInterested();
         cursorDevice.isNested().markInterested();
         cursorDevice.hasLayers().markInterested();
@@ -170,8 +182,8 @@ public final class GridBridgeExtension extends ControllerExtension {
                 case "history" -> history();
                 case "actions" -> actions(parts);
                 case "action" -> invokeAction(parts);
-                case "undo" -> { runOnHost(() -> { application.undo(); return null; }); yield "{\"ok\":true}"; }
-                case "redo" -> { runOnHost(() -> { application.redo(); return null; }); yield "{\"ok\":true}"; }
+                case "undo" -> undoRedo(true);
+                case "redo" -> undoRedo(false);
                 case "capabilities" -> capabilities();
                 case "inspect" -> inspect();
                 case "graph-capabilities" ->
@@ -463,9 +475,97 @@ public final class GridBridgeExtension extends ControllerExtension {
         });
     }
 
+    /** Remembered device selection: track channel id and top-level chain position. */
+    private record Selection(String trackId, int position) {
+    }
+
+    /**
+     * Runs undo/redo and restores the device selection Bitwig drops when the
+     * undone change replaced the selected device's document target. Only
+     * top-level devices can be restored; nested selections report false.
+     */
+    private String undoRedo(boolean undo) {
+        Selection before = runOnHost(() -> {
+            if (!cursorDevice.exists().get() || cursorDevice.isNested().get()) {
+                return null;
+            }
+            String trackId = cursorTrack.channelId().get();
+            return trackId == null || trackId.isEmpty()
+                    ? null : new Selection(trackId, cursorDevice.position().get());
+        });
+        runOnHost(() -> {
+            if (undo) {
+                application.undo();
+            } else {
+                application.redo();
+            }
+            return null;
+        });
+        String restored = "null";
+        if (before != null) {
+            restored = String.valueOf(waitForTarget() || restoreSelection(before));
+        }
+        return "{\"ok\":true,\"selection_restored\":" + restored + "}";
+    }
+
+    private boolean waitForTarget() {
+        for (int i = 0; i < 4; i++) {
+            pause(50);
+            if (GridGraphAccess.hasSelectedTarget(cursorDevice)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean restoreSelection(Selection selection) {
+        boolean selected = runOnHost(() -> {
+            for (int i = 0; i < trackBank.getCapacityOfBank(); i++) {
+                var track = trackBank.getItemAt(i);
+                if (track.exists().get() && selection.trackId().equals(track.channelId().get())) {
+                    cursorTrack.selectChannel(track);
+                    return true;
+                }
+            }
+            return false;
+        });
+        if (!selected || selection.position() < 0 || selection.position() >= UNDO_RESTORE_DEVICES) {
+            return false;
+        }
+        for (int attempt = 0; attempt < 20; attempt++) {
+            pause(50);
+            boolean done = runOnHost(() -> {
+                if (!selection.trackId().equals(cursorTrack.channelId().get())) {
+                    return false;
+                }
+                var device = trackDevices.getDevice(selection.position());
+                if (!device.exists().get()) {
+                    return false;
+                }
+                cursorDevice.selectDevice(device);
+                return true;
+            });
+            if (done) {
+                return waitForTarget();
+            }
+        }
+        return false;
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while restoring selection", error);
+        }
+    }
+
     private String invokeAction(String[] parts) {
         require(parts, 2);
-        String id = parts[1];
+        // Many action ids contain single spaces ("Select All"); the command
+        // line is split on whitespace, so rejoin every word after "action".
+        String id = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length));
         return runOnHost(() -> {
             Action action = application.getAction(id);
             if (action == null) throw new IllegalArgumentException("unknown action: " + id);

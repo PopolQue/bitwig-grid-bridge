@@ -74,6 +74,8 @@ final class GridGraphAccess {
                     "inputs", "psx",
                     "parameters", "nQH",
                     "moduleGraph", "VhA",
+                    "moduleUserTitle", "zdj",
+                    "moduleDisplayTitle", "Xnj",
                     "descriptor", "hMc",
                     "descriptorPackage", "zRF",
                     "descriptorName", "liL",
@@ -147,6 +149,8 @@ final class GridGraphAccess {
                     "inputs", "BBT",
                     "parameters", "tB1",
                     "moduleGraph", "sut",
+                    "moduleUserTitle", "Ai",
+                    "moduleDisplayTitle", "mlQ",
                     "descriptor", "QOl",
                     "descriptorPackage", "UNj",
                     "descriptorName", "hUR",
@@ -220,6 +224,8 @@ final class GridGraphAccess {
                     "inputs", "jI2",
                     "parameters", "qED",
                     "moduleGraph", "xql",
+                    "moduleUserTitle", "aWP",
+                    "moduleDisplayTitle", "QMk",
                     "descriptor", "lLG",
                     "descriptorPackage", "yIz",
                     "descriptorName", "dvY",
@@ -1462,6 +1468,15 @@ final class GridGraphAccess {
     }
 
 
+    /** Whether the cursor device currently resolves to a document target. */
+    static boolean hasSelectedTarget(CursorDevice cursorDevice) {
+        try {
+            return readOnDocumentThread(() -> invokeNoArg(cursorDevice, "getDeepestTarget") != null);
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
     private static Object selectedTarget(CursorDevice cursorDevice)
             throws ReflectiveOperationException {
         requireSupportedRuntime();
@@ -1698,6 +1713,9 @@ final class GridGraphAccess {
                 .append(string(module.getClass().getName()));
         appendString(json, module, "instance_id", sym("id"));
         appendString(json, module, "native_id", sym("nativeId"));
+        // Optional: user-set module name ("" when unset) and the title Bitwig shows.
+        appendString(json, module, "title", sym("moduleUserTitle"));
+        appendString(json, module, "display_title", sym("moduleDisplayTitle"));
         try {
             Object descriptor = invokeNoArg(module, sym("descriptor"));
             appendString(json, descriptor, "package_id", sym("descriptorPackage"));
