@@ -16,6 +16,7 @@ import com.bitwig.extension.controller.api.Track;
 import com.bitwig.extension.controller.api.TrackBank;
 import com.bitwig.extension.controller.api.Transport;
 import com.bitwig.extension.controller.api.CursorDevice;
+import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.InsertionPoint;
@@ -96,12 +97,13 @@ public final class HostAccess {
             ControllerHost host,
             CursorTrack cursorTrack,
             CursorDevice cursorDevice,
+            CursorRemoteControlsPage remotePage,
             TrackBank trackBank,
             Application application,
             Project project,
             Function<Callable<String>, String> scheduler) {
         if (host == null || cursorTrack == null || cursorDevice == null || trackBank == null
-                || application == null || project == null || scheduler == null) {
+                || remotePage == null || application == null || project == null || scheduler == null) {
             throw new IllegalArgumentException("HostAccess requires non-null host proxies and scheduler");
         }
         this.cursorTrack = cursorTrack;
@@ -119,7 +121,7 @@ public final class HostAccess {
         markInterested();
         this.live = Variant.liveFeatures(host, cursorTrack, cursorDevice, trackBank, scheduler, this);
         this.projectFeatures = new ProjectAccess(
-                host, trackBank, cursorDevice, application, transport, scheduler, this);
+                host, trackBank, cursorDevice, remotePage, application, transport, scheduler, this);
     }
 
     /**
