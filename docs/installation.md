@@ -7,7 +7,7 @@ usable without MCP; start MCP only after the direct read-only check succeeds.
 
 ## Requirements
 
-- Bitwig Studio **6.2 Beta 1**, **6.1.4** or **6.1.1**. There are two builds:
+- Bitwig Studio **6.2 Beta 1/3**, **6.1.4** or **6.1.1**. There are two builds:
   `BitwigGridBridge.bwextension` for 6.2 (Controller API 26, flagged as beta API;
   all features) and `BitwigGridBridge-6.1.bwextension` for 6.1.x (API 25; no
   launcher-clip, modulator, browser, automation-lane or key/scale tools). They
