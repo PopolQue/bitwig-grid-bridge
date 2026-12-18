@@ -21,7 +21,7 @@ Bitwig Controller API 26 (6.2 build, beta flag) or 25 (6.1 build)
 
 The Java extension is authoritative for live Bitwig state. Direct scripts may
 use the same newline-command/JSON-response endpoint without MCP. Private Grid
-bindings are version/signature checked per exact build (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1) and fail closed when
+bindings are version/signature checked per exact build (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1/3) and fail closed when
 unsupported. The native extension reports protocol 4.
 
 The MCP source currently registers 80 tools. This is a source catalog, not live

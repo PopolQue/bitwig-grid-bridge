@@ -9,7 +9,7 @@ and revision that came with a value; do not combine fields from older reads.
 The native extension reports protocol **4** and version-gated capability flags.
 Its direct endpoint is local (`127.0.0.1:8765`) and uses a newline-delimited
 request/one-JSON-response protocol. The private Grid graph layer is checked
-against per-build class and method signatures (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1) and fails closed on an
+against per-build class and method signatures (Bitwig 6.1.1, 6.1.4, 6.2 Beta 1/3) and fails closed on an
 unsupported runtime. Public host controls can be available while the private
 `grid_graph` is unavailable.
 
