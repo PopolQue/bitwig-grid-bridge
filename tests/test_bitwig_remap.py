@@ -5,7 +5,7 @@ import json
 from tools.bitwig_remap.matcher import ClassMap, is_obfuscated_class, is_obfuscated_member
 from tools.bitwig_remap.remap import JAVA, ROLES, is_class_role, read_layouts
 
-SUPPORTED = {"6.1.1", "6.1.4", "6.2 Beta 1"}
+SUPPORTED = {"6.1.1", "6.1.4", "6.2 Beta 1", "6.2 Beta 3"}
 
 
 def test_every_supported_build_has_a_complete_symbol_table():

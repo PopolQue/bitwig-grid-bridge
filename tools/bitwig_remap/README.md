@@ -62,3 +62,5 @@ with `javap -c` settles it.
 If the target version already has a table, `remap.py` compares its proposal
 with it. `6.1.1 → 6.2 Beta 1` reproduces all 72 roles, flagging only
 `inputClass` and `hostModulatorMapping` for review.
+`6.2 Beta 1 → 6.2 Beta 3` maps all 73 roles; only `hostModulatorMapping` needs review
+(`uNm.tHJ` reads property id 3616, the same as Beta 1's `uca`; `sKf` reads 11497).

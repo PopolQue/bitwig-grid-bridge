@@ -5,17 +5,17 @@
 
 Inspect and shape native Bitwig Grid patches through a local bridge. Use Python scripts directly, or connect an MCP client for preview-first musical work.
 
-[![Bitwig Studio 6.2 Beta 1 · 6.1.4](https://img.shields.io/badge/Bitwig-6.2_Beta_1_·_6.1.4-48e9df?style=flat-square&labelColor=12232d)](docs/installation.md)
+[![Bitwig Studio 6.2 Beta 1/3 · 6.1.4](https://img.shields.io/badge/Bitwig-6.2_Beta_1%2F3_·_6.1.4-48e9df?style=flat-square&labelColor=12232d)](docs/installation.md)
 [![CI status](https://img.shields.io/github/actions/workflow/status/PopolQue/bitwig-grid-bridge/main.yml?branch=main&style=flat-square&labelColor=12232d&label=checks)](https://github.com/PopolQue/bitwig-grid-bridge/actions/workflows/main.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-48e9df?style=flat-square&labelColor=12232d)](LICENSE)
 
-> This is a fork of [critx-jeti/bitwig-grid-bridge](https://github.com/critx-jeti/bitwig-grid-bridge) (MIT). It adds Bitwig 6.1.4 and 6.2 Beta 1 support, a Bitwig 6.2 build with launcher clips/notes, device modulators, browser insertion and key/scale tools, and [tooling to support new Bitwig builds](tools/bitwig_remap/README.md).
+> This is a fork of [critx-jeti/bitwig-grid-bridge](https://github.com/critx-jeti/bitwig-grid-bridge) (MIT). It adds Bitwig 6.1.4 and 6.2 Beta 1/3 support, a Bitwig 6.2 build with launcher clips/notes, device modulators, browser insertion and key/scale tools, and [tooling to support new Bitwig builds](tools/bitwig_remap/README.md).
 
 **[Start with the quickstart](docs/quickstart.md)** · [Documentation](https://bgb.jeti.cc/) · [Installation](docs/installation.md)
 
 ## Scope at a glance
 
-The source builds two extensions: **Bitwig Studio 6.2 Beta 1** (Controller API 26 with Bitwig's beta-API flag; all features) and **Bitwig Studio 6.1.1 / 6.1.4** (API 25; everything except the launcher-clip, arranger-note, modulator, browser, automation-lane and key/scale features). The MCP server source registers 80 tools in seven groups: native song/transport (including root key and scale), track, mix, device, action, and Grid graph helpers; launcher clips and notes, notes of the selected arranger clip, automation-lane inventory, device modulators, and the insertion browser; project structure (create/delete/rename tracks and scenes, cue markers), note audition and remote-control pages; guarded Grid patch sessions; staged sound-shaping sessions; offline MIDI composition; and offline audio analysis. The source registration is a catalog, not a claim that a live Bitwig session has been accepted. The running server's `tools/list` response and the native `capabilities` response are authoritative for the session.
+The source builds two extensions: **Bitwig Studio 6.2 Beta 1/3** (Controller API 26 with Bitwig's beta-API flag; all features) and **Bitwig Studio 6.1.1 / 6.1.4** (API 25; everything except the launcher-clip, arranger-note, modulator, browser, automation-lane and key/scale features). The MCP server source registers 80 tools in seven groups: native song/transport (including root key and scale), track, mix, device, action, and Grid graph helpers; launcher clips and notes, notes of the selected arranger clip, automation-lane inventory, device modulators, and the insertion browser; project structure (create/delete/rename tracks and scenes, cue markers), note audition and remote-control pages; guarded Grid patch sessions; staged sound-shaping sessions; offline MIDI composition; and offline audio analysis. The source registration is a catalog, not a claim that a live Bitwig session has been accepted. The running server's `tools/list` response and the native `capabilities` response are authoritative for the session.
 
 Available native operations include:
 
